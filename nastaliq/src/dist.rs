@@ -13,14 +13,14 @@ pub fn determine_kern(
     left_paths: &[BezPath],
     right_paths: &[BezPath],
     target_distance: f32,
-    max_tuck: f32,
+    _max_tuck: f32,
     scale_factor: f32,
 ) -> f32 {
     // We're going to slide the paths around until they fit,
     // so make a mutable copy of them.
-    let mut right_paths: Vec<BezPath> = right_paths.clone().into();
+    let mut right_paths: Vec<BezPath> = right_paths.into();
 
-    let mut minimum_possible = -1000.0 * scale_factor;
+    let minimum_possible = -1000.0 * scale_factor;
     let mut iterations = 0;
     let mut kern = 0.0;
     // This should probably be an Option<f32>: None or something
@@ -96,10 +96,10 @@ fn min_distance_bezpath(one: &[Sampled], other: &[Sampled]) -> f64 {
                 .map(|(a, b)| a.distance(*b))
                 .min_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Less))
                 .unwrap();
-            if let Some((best, _, _)) = best_pair {
-                if dist > best {
-                    continue;
-                }
+            if let Some((best, _, _)) = best_pair
+                && dist > best
+            {
+                continue;
             }
             best_pair = Some((dist, *s1, *s2));
         }

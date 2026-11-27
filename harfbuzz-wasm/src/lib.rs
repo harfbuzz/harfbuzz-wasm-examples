@@ -39,10 +39,10 @@ use kurbo::BezPath;
 // assumptions about Javascript calling conventions. We
 // really do just want to import some C symbols and run
 // them in unsafe-land!
+#[link(wasm_import_module = "env")]
 extern "C" {
     fn face_get_upem(face: u32) -> u32;
     fn font_get_face(font: u32) -> u32;
-    fn face_create_font(face: u32) -> u32;
     fn font_get_glyph(font: u32, unicode: u32, uvs: u32) -> u32;
     fn font_get_scale(font: u32, x_scale: *mut i32, y_scale: *mut i32);
     fn font_get_glyph_extents(font: u32, glyph: u32, extents: *mut CGlyphExtents) -> bool;

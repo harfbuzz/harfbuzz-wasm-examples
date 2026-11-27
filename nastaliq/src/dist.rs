@@ -1,13 +1,18 @@
-use core::cmp::Ordering;
-use harfbuzz_wasm::debug;
-use kurbo::{Affine, BezPath, ParamCurve, ParamCurveNearest, PathSeg, Point};
+use kurbo::BezPath;
+
+use crate::collision::Outline;
 
 // This is a Rust port of the Nastaliq kerning algorithm
 // detailed at https://simoncozens.github.io/nastaliq-autokerning/
-// It's horribly inefficient because I coded it in an excited
-// hurry. Given two sets of paths, one for the left hand side
-// and one for the right hand side, work out how many units to
-// kern so that these paths are `target_distance` units apart.
+// Given two sets of paths, one for the left hand side and one for the right
+// hand side, work out how many units to kern so that these paths are
+// `target_distance` units apart.
+
+// How far the line segments that stand in for an outline may be from the
+// outline itself. Small next to the distance we are aiming for, and next to the
+// breathing space the outlines already have from being scaled up when they are
+// read from the font.
+const TOLERANCE: f64 = 5.0;
 
 pub fn determine_kern(
     left_paths: &[BezPath],
@@ -16,124 +21,70 @@ pub fn determine_kern(
     _max_tuck: f32,
     scale_factor: f32,
 ) -> f32 {
-    // We're going to slide the paths around until they fit,
-    // so make a mutable copy of them.
-    let mut right_paths: Vec<BezPath> = right_paths.into();
+    // Flatten the outlines once, then slide the right hand side across by
+    // moving its segments: the distance has to be measured again after every
+    // move, but the curves do not have to be sampled again.
+    let left = Outline::of(left_paths, TOLERANCE);
+    let mut right = Outline::of(right_paths, TOLERANCE);
 
     let minimum_possible = -1000.0 * scale_factor;
-    let mut iterations = 0;
+    let target = target_distance as f64;
     let mut kern = 0.0;
     // This should probably be an Option<f32>: None or something
     // but like I said, hurry.`
     let mut min_distance = -9999.0;
 
     // Move them around up to ten times to get them within a target distance.
-    while iterations < 10 && (target_distance - min_distance).abs() > 10.0 {
+    let mut iterations = 0;
+    while iterations < 10 && (target - min_distance).abs() > 10.0 {
         // Work out how far they are away at closest point, work out the
         // kern, move the right hand paths and iterate.
-        if let Some(md) = path_distance(left_paths, &right_paths) {
-            min_distance = md;
-            let this_kern = target_distance - min_distance;
-            kern += this_kern;
-            if kern < minimum_possible {
-                return minimum_possible;
-            }
-
-            for rpath in right_paths.iter_mut() {
-                // debug(&format!("Moving right paths another {:}", this_kern));
-                let affine = Affine::translate((this_kern as f64, 0.0_f64));
-                rpath.apply_affine(affine)
-            }
-            iterations += 1;
-        } else {
+        let Some(md) = least_distance(&left, &right) else {
+            return minimum_possible;
+        };
+        min_distance = md;
+        let this_kern = target - min_distance;
+        kern += this_kern;
+        if kern < minimum_possible as f64 {
             return minimum_possible;
         }
-    }
-    kern
-}
-
-// The rest of the code is just a terribly inefficient and inaccurate
-// way to work out how far apart two sets of paths are at their closest
-// point. A real algorithm should use linesweep.
-pub fn path_distance(left_paths: &[BezPath], right_paths: &[BezPath]) -> Option<f32> {
-    // Sample each path once, not once for every segment it is compared with.
-    let left_paths: Vec<Vec<Sampled>> = left_paths.iter().map(sample).collect();
-    let right_paths: Vec<Vec<Sampled>> = right_paths.iter().map(sample).collect();
-    let mut min_distance: Option<f64> = None;
-    for p1 in &left_paths {
-        for p2 in &right_paths {
-            let d = min_distance_bezpath(p1, p2);
-            // log::debug!("  d={:?}", d);
-            if min_distance.is_none() || d < min_distance.unwrap() {
-                // log::debug!("    (new record)");
-                min_distance = Some(d)
-            } else {
-                // log::debug!("    (ignored)");
-            }
+        for segment in right.segments.iter_mut() {
+            *segment = segment.moved(this_kern, 0.0);
         }
+        iterations += 1;
     }
-    min_distance.map(|x| x as f32)
+    kern as f32
 }
 
-// A segment, and the three points on it that segments are first compared by.
-type Sampled = (PathSeg, [Point; 3]);
-
-fn sample(path: &BezPath) -> Vec<Sampled> {
-    path.segments()
-        .map(|seg| (seg, [seg.eval(0.0), seg.eval(0.5), seg.eval(1.0)]))
-        .collect()
-}
-
-// Work out which are the closest pair of segments. I'm sure there's
-// a better way to do this than just trying all combinations.
-fn min_distance_bezpath(one: &[Sampled], other: &[Sampled]) -> f64 {
-    let mut best_pair: Option<(f64, kurbo::PathSeg, kurbo::PathSeg)> = None;
-    for (s1, p1) in one {
-        for (s2, p2) in other {
-            let dist = p1
-                .iter()
-                .zip(p2.iter())
-                .map(|(a, b)| a.distance(*b))
-                .min_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Less))
-                .unwrap();
-            if let Some((best, _, _)) = best_pair
-                && dist > best
-            {
+// How far apart two outlines come at their closest point, in design units.
+//
+// Every pair of segments is considered, but a pair is only measured properly
+// once its boxes are closer to each other than the closest pair found so far:
+// we are after the minimum, so a pair with boxes further apart than that cannot
+// win. That is what makes this affordable. It also makes it accurate: an
+// earlier version compared three points on every segment with three points on
+// every other segment, which is slow, and which overstates the distance by up
+// to half a segment whenever the closest approach falls between those points -
+// so the kerns it worked out were too small and shapes still bumped into each
+// other.
+fn least_distance(left: &Outline, right: &Outline) -> Option<f64> {
+    let mut best = f64::INFINITY;
+    for a in &left.segments {
+        for b in &right.segments {
+            if a.box_distance_sq(b) >= best {
                 continue;
             }
-            best_pair = Some((dist, *s1, *s2));
-        }
-    }
-    if let Some((_, s1, s2)) = best_pair {
-        // debug(&format!("Best pair was {:?}, {:?}", s1, s2));
-        match (s1, s2) {
-            (PathSeg::Line(l1), PathSeg::Line(l2)) => line_line_dist(l1, l2),
-            (PathSeg::Line(l1), PathSeg::Quad(c2)) => line_curve_dist(l1, c2),
-            (PathSeg::Quad(c1), PathSeg::Line(l2)) => line_curve_dist(l2, c1),
-            (PathSeg::Quad(_c1), PathSeg::Quad(_c2)) => s1.min_dist(s2, 0.5).distance,
-            _ => {
-                debug("Unusual configuration");
-                0.0
+            let distance_sq = a.distance_sq(b);
+            if distance_sq < best {
+                best = distance_sq;
             }
         }
-    } else {
-        f64::MAX
     }
+    best.is_finite().then(|| best.sqrt())
 }
 
-fn line_line_dist(l1: kurbo::Line, l2: kurbo::Line) -> f64 {
-    let a = l1.nearest(l2.p0, 1.0).distance_sq;
-    let b = l1.nearest(l2.p1, 1.0).distance_sq;
-    let c = l2.nearest(l1.p0, 1.0).distance_sq;
-    let d = l2.nearest(l1.p1, 1.0).distance_sq;
-    (a.min(b).min(c).min(d)).sqrt()
-}
-
-fn line_curve_dist(l1: kurbo::Line, c1: kurbo::QuadBez) -> f64 {
-    let t = [0.0, 0.2, 0.4, 0.6, 0.8, 0.99];
-    t.iter()
-        .map(|x| c1.nearest(l1.eval(*x), 1.0).distance_sq)
-        .reduce(|a, b| a.min(b))
-        .unwrap_or(f64::MAX)
-        .sqrt()
+pub fn path_distance(left_paths: &[BezPath], right_paths: &[BezPath]) -> Option<f32> {
+    let left = Outline::of(left_paths, TOLERANCE);
+    let right = Outline::of(right_paths, TOLERANCE);
+    least_distance(&left, &right).map(|d| d as f32)
 }

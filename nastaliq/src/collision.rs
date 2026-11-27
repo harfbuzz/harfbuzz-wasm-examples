@@ -36,16 +36,16 @@ pub enum DotPosition {
 
 // A line segment of an outline, where the glyph was drawn.
 #[derive(Clone, Copy)]
-struct Segment {
-    x0: f64,
-    y0: f64,
-    x1: f64,
-    y1: f64,
+pub struct Segment {
+    pub x0: f64,
+    pub y0: f64,
+    pub x1: f64,
+    pub y1: f64,
 }
 
 impl Segment {
     // The same segment, moved.
-    fn moved(self, dx: f64, dy: f64) -> Self {
+    pub fn moved(self, dx: f64, dy: f64) -> Self {
         Segment {
             x0: self.x0 + dx,
             y0: self.y0 + dy,
@@ -82,7 +82,7 @@ impl Segment {
 
     // The square of the distance between two segments. The closest two
     // segments come is at an end of one of them, unless they cross.
-    fn distance_sq(&self, other: &Segment) -> f64 {
+    pub fn distance_sq(&self, other: &Segment) -> f64 {
         if self.crosses(other) {
             return 0.0;
         }
@@ -90,6 +90,20 @@ impl Segment {
         least = least.min(self.point_distance_sq(other.x1, other.y1));
         least = least.min(other.point_distance_sq(self.x0, self.y0));
         least.min(other.point_distance_sq(self.x1, self.y1))
+    }
+
+    // The square of the distance from the box around this segment to the box
+    // around another one; zero if the boxes touch or overlap. Never more than
+    // the distance between the segments, so it can be used to throw a pair of
+    // segments away before measuring it properly.
+    pub fn box_distance_sq(&self, other: &Segment) -> f64 {
+        let dx = (self.x0.min(self.x1) - other.x0.max(other.x1))
+            .max(other.x0.min(other.x1) - self.x0.max(self.x1))
+            .max(0.0);
+        let dy = (self.y0.min(self.y1) - other.y0.max(other.y1))
+            .max(other.y0.min(other.y1) - self.y0.max(self.y1))
+            .max(0.0);
+        dx * dx + dy * dy
     }
 }
 
@@ -104,8 +118,8 @@ fn beyond(s: &Segment, x0: f64, y0: f64, x1: f64, y1: f64) -> bool {
 
 // An outline, as line segments in design units, with a box around it.
 #[derive(Default)]
-struct Outline {
-    segments: Vec<Segment>,
+pub struct Outline {
+    pub segments: Vec<Segment>,
     x0: f64,
     y0: f64,
     x1: f64,
@@ -115,7 +129,7 @@ struct Outline {
 impl Outline {
     // The paths flattened into line segments, no closer to the outline than
     // `tolerance` anywhere.
-    fn of(paths: &[BezPath], tolerance: f64) -> Self {
+    pub fn of(paths: &[BezPath], tolerance: f64) -> Self {
         let mut outline = Outline {
             x0: f64::INFINITY,
             y0: f64::INFINITY,

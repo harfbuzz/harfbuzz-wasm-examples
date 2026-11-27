@@ -4,6 +4,7 @@ mod collision;
 mod dist;
 mod glyph;
 mod kerning;
+mod spacing;
 
 // Routines for interfacing with Harfbuzz
 use harfbuzz_wasm::{Font, debug};
@@ -22,7 +23,13 @@ use crate::{
     bariye::{mark_bari_ye, shift_bariye_dots},
     collision::{Collider, DotPosition, avoid_dots},
     kerning::kern,
+    spacing::equalize_word_spacing,
 };
+
+// How much bigger than life the glyph outlines are made for the collision
+// tests, so that glyphs which nearly touch are caught. Anything which wants
+// the outline as drawn divides this back out.
+pub const OUTLINE_SCALE: f64 = 1.12;
 
 #[derive(Debug, Default, Copy, Clone, PartialEq)]
 pub enum Category {
@@ -132,11 +139,11 @@ fn get_scaled_outline(font: &Font, glyph: u32) -> Vec<BezPath> {
         .map(|x| x.bounding_box())
         .reduce(|a, b| a.union(b))
     {
-        // Scale up 10% around the center.
-        let center_vec = big_bounds.center().to_vec2();
-        let affine = Affine::translate(center_vec * -1.0)
-            * Affine::scale(1.12)
-            * Affine::translate(center_vec);
+        // Scale up 10% around the center. (Affines are applied right to
+        // left: move the centre to the origin, scale, and move it back.)
+        let centre = big_bounds.center().to_vec2();
+        let affine =
+            Affine::translate(centre) * Affine::scale(OUTLINE_SCALE) * Affine::translate(-centre);
         for path in paths.iter_mut() {
             path.apply_affine(affine);
         }
@@ -202,6 +209,12 @@ pub fn shape(
     shift_bariye_dots(&mut buffer, &font, &mut collider);
     avoid_dots(&mut buffer, &mut collider, scale_factor, DotPosition::Below);
     avoid_dots(&mut buffer, &mut collider, scale_factor, DotPosition::Above);
+
+    // Last of all, even out the gaps between words. This only moves the spaces
+    // and what follows them, so it has to come after everything that looks at
+    // where a glyph's ink is.
+    debug("\nEqualizing word spacing:\n\n");
+    equalize_word_spacing(&mut buffer);
 
     // And we are done. Hand the buffer back to harfbuzz.
 

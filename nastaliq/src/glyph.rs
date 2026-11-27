@@ -15,6 +15,7 @@ pub enum Job {
     AdjustYOffset(i32),
     SetYOffset(i32),
     MarkInBariYe,
+    MarkAdvancePadded,
 }
 
 // This is the standard glyph representation but with a few more
@@ -30,6 +31,7 @@ pub struct GulzarGlyph {
     pub x_offset: i32,
     pub y_offset: i32,
     pub in_bari_ye: bool,
+    pub advance_padded: bool,
     pub category: Category,
 }
 
@@ -73,6 +75,7 @@ impl BufferItem for GulzarGlyph {
             x_offset: pos.x_offset,
             y_offset: pos.y_offset,
             in_bari_ye: false,
+            advance_padded: false,
             category: Category::Other,
         }
     }
@@ -198,6 +201,10 @@ impl GulzarGlyph {
                 Job::MarkInBariYe => {
                     debug_info.push_str("marking in bari ye ");
                     self.in_bari_ye = true
+                }
+                Job::MarkAdvancePadded => {
+                    debug_info.push_str("marking advance as padding ");
+                    self.advance_padded = true
                 }
             }
         }

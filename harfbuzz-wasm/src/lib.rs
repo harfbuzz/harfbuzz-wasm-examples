@@ -53,10 +53,11 @@ extern "C" {
     fn face_copy_table(font: u32, tag: u32, blob: *mut Blob) -> bool;
     fn buffer_copy_contents(buffer: u32, cbuffer: *mut CBufferContents) -> bool;
     fn buffer_set_contents(buffer: u32, cbuffer: &CBufferContents) -> bool;
-    fn font_copy_coords(font: u32, coords: *mut CCoords) -> bool;
-    fn font_set_coords(font: u32, coords: &CCoords) -> bool;
+    fn buffer_contents_free(cbuffer: *mut CBufferContents);
+    fn glyph_outline_free(outline: *mut CGlyphOutline);
+    fn feature_copy_contents(features: u32, num_features: u32, output: *mut CFFeatures) -> bool;
+    fn features_free(features: *mut CFFeatures);
     fn debugprint(s: *const u8);
-    fn blob_face_create(blob: *mut Blob, index: u32) -> u32;
     fn shape_with(
         font: u32,
         buffer: u32,
@@ -215,34 +216,6 @@ impl Font {
         unsafe { glyph_outline_free(&mut outline) };
         results
     }
-
-    /// Get the normalized variation coordinates
-    pub fn get_var_coords(&self) -> Vec<f32> {
-        let mut container = CCoords {
-            count: 0,
-            coords: std::ptr::null_mut(),
-        };
-        if !unsafe { font_copy_coords(self.0, &mut container) } {
-            panic!("Couldn't copy variation coordinates")
-        }
-        let coords =
-            unsafe { std::slice::from_raw_parts(container.coords, container.count as usize) }
-                .to_vec();
-        debug(&format!("Container coords: {:?}", coords));
-        return coords.iter().map(|i| *i as f32 / 16384.0).collect();
-    }
-
-    /// Set the normalized variation coordinates
-    pub fn set_var_coords(&self, coords: &[f32]) {
-        let mut f2dot14: Vec<i32> = coords.iter().map(|i| ot_round(i * 16384.0)).collect();
-        let container = CCoords {
-            count: coords.len(),
-            coords: f2dot14.as_mut_ptr(),
-        };
-        if !unsafe { font_set_coords(self.0, &container) } {
-            panic!("Couldn't copy variation coordinates")
-        }
-    }
 }
 
 /// An opaque reference to a font face, equivalent to the `hb_face_t` pointer
@@ -274,11 +247,6 @@ impl Face {
     /// Get the face's design units per em.
     pub fn get_upem(&self) -> u32 {
         unsafe { face_get_upem(self.0) }
-    }
-
-    /// Create a font object from this face.
-    pub fn create_font(&self) -> Font {
-        Font(unsafe { face_create_font(self.0) })
     }
 }
 
@@ -365,16 +333,6 @@ pub struct Blob {
     pub length: u32,
     /// A raw pointer to the contents
     pub data: *mut u8,
-}
-
-impl Blob {
-    pub fn into_face(mut self, index: u32) -> Face {
-        let faceptr = unsafe { blob_face_create(&mut self as *mut _, index) };
-        if faceptr == 0 {
-            panic!("Couldn't create face from blob")
-        }
-        Face(faceptr)
-    }
 }
 
 /// Glyph information in a buffer item provided by Harfbuzz

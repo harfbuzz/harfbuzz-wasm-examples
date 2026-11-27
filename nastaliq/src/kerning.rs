@@ -2,7 +2,7 @@ use crate::{
     dist::determine_kern,
     glyph::{GulzarBuffer, Job},
 };
-const KERN_DISTANCE: f32 = 300.0;
+const KERN_DISTANCE: f32 = 200.0;
 
 pub fn kern(buffer: &mut GulzarBuffer, scale_factor: f32) {
     let buffer_len = buffer.len();
@@ -11,9 +11,12 @@ pub fn kern(buffer: &mut GulzarBuffer, scale_factor: f32) {
         let mut ix2 = ix + 1;
         let mut to_kern_with = None;
         let mut seen_space = false;
-        // We only kern inits/isols against finas so skip everything
+        // We only kern inits/isols against isol/finas so skip everything
         // else.
         if !(this_item.is_init() || this_item.is_isol()) {
+            continue;
+        }
+        if this_item.in_bari_ye {
             continue;
         }
         // Find the second thing to kern, knowing that there might be

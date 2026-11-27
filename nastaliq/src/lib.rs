@@ -1,3 +1,4 @@
+mod attachment;
 mod bariye;
 mod collision;
 mod dist;
@@ -17,8 +18,9 @@ use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
 
 use crate::{
+    attachment::{perform_cursive_attachment, perform_mark_attachment},
     bariye::{mark_bari_ye, shift_bariye_dots},
-    collision::{DotPosition, avoid_dots},
+    collision::{Collider, DotPosition, avoid_dots},
     kerning::kern,
 };
 
@@ -94,6 +96,27 @@ impl AnchorTable {
     fn entry(&self, glyph: &GulzarGlyph) -> Option<(i32, i32)> {
         self.anchor(glyph, "entry")
     }
+
+    // An anchor which `mark` can use to sit on `host`: one named, say, "top"
+    // on the host and "_top" on the mark, which is how the font says the two
+    // belong together. Returns the shared name.
+    fn shared_anchor(&self, host: &GulzarGlyph, mark: &GulzarGlyph) -> Option<String> {
+        let host_anchors = self.glyphs.get(&host.name)?;
+        let mark_anchors = self.glyphs.get(&mark.name)?;
+        let mut names: Vec<&str> = mark_anchors
+            .keys()
+            .filter_map(|name| name.strip_prefix('_'))
+            .filter(|name| host_anchors.contains_key(*name))
+            .collect();
+        // Prefer the generic anchors, and order by name so that the choice
+        // doesn't depend on the hash map's iteration order.
+        names.sort_by_key(|name| match *name {
+            "top" => (0, *name),
+            "bottom" => (1, *name),
+            _ => (2, *name),
+        });
+        names.first().map(|name| (*name).to_string())
+    }
 }
 
 // Return a slightly scaled-up copy of a glyph's outline.
@@ -159,100 +182,28 @@ pub fn shape(
     // Get the Buffer from Harfbuzz and fill in the information
     // we need.
     let mut buffer = GulzarBuffer::new(buf_ref, &font, &anchors, scale_factor);
-    mark_bari_ye(&mut buffer, &font);
-    // Okay, all glyphs affected by bari ye tail are marked.
 
-    // Positioning steps: cursive attachment goes first
+    mark_bari_ye(&mut buffer, &font);
+    // Positioning steps: cursive attachment goes first, then the marks are
+    // hung off the glyphs it has placed.
     perform_cursive_attachment(&mut buffer, &font, &anchors);
 
-    // Let's move on to kerning.
+    debug("\n\nPerforming cursive attachment:\n\n");
+    buffer.debug_svg(&[]);
+    perform_mark_attachment(&mut buffer, &anchors);
+    debug("\nPerforming mark attachment:\n\n");
+    buffer.debug_svg(&[]);
+    debug("Performing kerning:");
     kern(&mut buffer, scale_factor);
-
-    // We changed the advances so we should recompute.
-    buffer.update_totals();
-
-    shift_bariye_dots(&mut buffer, &font);
-
-    // Let's do dot avoidance.
-    avoid_dots(&mut buffer, scale_factor, &font, DotPosition::Below);
-    avoid_dots(&mut buffer, scale_factor, &font, DotPosition::Above);
+    // From here on we look for glyphs that collide. One collider does the
+    // tests for the whole buffer, and keeps what it works out until a glyph
+    // moves.
+    let mut collider = Collider::new(buffer.glyphs(), scale_factor);
+    shift_bariye_dots(&mut buffer, &font, &mut collider);
+    avoid_dots(&mut buffer, &mut collider, scale_factor, DotPosition::Below);
+    avoid_dots(&mut buffer, &mut collider, scale_factor, DotPosition::Above);
 
     // And we are done. Hand the buffer back to harfbuzz.
 
     1
-}
-
-// Performs rising cursive attachment, which is cursive attachment with the
-// "right-to-left" lookup flag in OpenType: the last glyph of the word stays
-// on the baseline and the glyphs before it rise, each one's "exit" anchor
-// sitting on the "entry" anchor of the glyph which follows it.
-//
-// The buffer is in visual order (fina, medi, init, ...), so the glyph which
-// follows a glyph in the word is its neighbour to the left. Marks (dots and
-// the like) are skipped over: they don't break the joining chain.
-fn perform_cursive_attachment(buffer: &mut GulzarBuffer, font: &Font, anchors: &AnchorTable) {
-    let upem = font.get_face().get_upem() as f32;
-    let (x_scale, y_scale) = font.get_scale();
-    let scale_x = x_scale as f32 / upem;
-    let scale_y = y_scale as f32 / upem;
-
-    for i in 1..buffer.len() {
-        let Some(child) = &buffer.get(i) else {
-            continue;
-        };
-        // Only cursive glyphs join, and we need an exit anchor to know
-        // where this glyph's join is.
-        if !child.is_cursive_arabic() {
-            continue;
-        }
-        let Some((exit_x, exit_y)) = anchors.exit(child) else {
-            continue;
-        };
-        // The glyph it joins to is the nearest cursive glyph to its left.
-        // Only marks may be stepped over: they share their base's cluster.
-        // Anything else, a space say, breaks the joining chain.
-        let cluster = buffer.get(i).unwrap().cluster;
-        let mut parent_ix = None;
-        for ix in (0..i).rev() {
-            let glyph = &buffer.get(ix).unwrap();
-            if glyph.is_cursive_arabic() {
-                parent_ix = Some(ix);
-                break;
-            }
-            if glyph.cluster != cluster {
-                break;
-            }
-        }
-        let Some(parent_ix) = parent_ix else {
-            continue;
-        };
-        // No entry anchor means the two glyphs don't join.
-        let Some((entry_x, entry_y)) = anchors.entry(buffer.get(parent_ix).unwrap()) else {
-            continue;
-        };
-
-        // Where the parent has been positioned, including the rise it may
-        // already have from being attached to a glyph further left; the
-        // chain accumulates so that the whole word climbs from the last
-        // glyph, which stays on the baseline.
-        let Some(parent) = buffer.get(parent_ix) else {
-            continue;
-        };
-        let parent_x = parent.x_total_advance + parent.x_offset;
-        let parent_y = parent.y_offset;
-
-        // Move the child so that its exit anchor sits on the parent's entry
-        // anchor. Both anchors are in font units, so scale them to the
-        // buffer's units first, rounding only the difference. In practice
-        // the entry anchor sits at the parent's advance and the exit anchor
-        // at the child's origin, so this mostly just raises the child.
-        let dx = (entry_x - exit_x) as f32 * scale_x;
-        let dy = (entry_y - exit_y) as f32 * scale_y;
-        let Some(child) = buffer.get_mut(i) else {
-            continue;
-        };
-        let child_x = child.x_total_advance + child.x_offset;
-        child.x_offset += parent_x + dx.round() as i32 - child_x;
-        child.y_offset = parent_y + dy.round() as i32;
-    }
 }

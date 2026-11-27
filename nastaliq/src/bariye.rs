@@ -1,7 +1,10 @@
 const BARI_YE_DOT_POSITION: i32 = -150;
 const MIN_ALEF_TUCK: i32 = 50; // If an alif is this close to the end of a bari ye, tuck it inside
 
-use crate::glyph::{GulzarBuffer, Job};
+use crate::{
+    collision::Collider,
+    glyph::{GulzarBuffer, Job},
+};
 use harfbuzz_wasm::{Font, debug};
 
 pub fn mark_bari_ye(buffer: &mut GulzarBuffer, font: &Font) {
@@ -75,7 +78,7 @@ pub fn mark_bari_ye(buffer: &mut GulzarBuffer, font: &Font) {
     buffer.process_joblist(job_list);
 }
 
-pub fn shift_bariye_dots(buffer: &mut GulzarBuffer, font: &Font) {
+pub fn shift_bariye_dots(buffer: &mut GulzarBuffer, font: &Font, collider: &mut Collider) {
     // Drop dots within bari ye.
     let mut last_bari_ye_ix = 0;
     let dot_position = buffer.to_scaled_units(BARI_YE_DOT_POSITION);
@@ -86,17 +89,23 @@ pub fn shift_bariye_dots(buffer: &mut GulzarBuffer, font: &Font) {
             last_bari_ye_ix = ix;
         } else if item.in_bari_ye  // it's in the bari ye (we computed this earlier)
             && item.is_dot_below() // and it's a dot which collides
-            && item.collides(buffer.get(last_bari_ye_ix).unwrap(), font)
+            && collider.collides(buffer.glyphs(), ix, last_bari_ye_ix)
         {
             bari_ye_dots.push(ix); // keep a note of it.
         }
     }
+    if bari_ye_dots.is_empty() {
+        return;
+    }
 
     // For each dot that falls within a bari ye and also collides,
     // set its absolute Y offset. You can't do *that* in OpenType!
-    for ix in bari_ye_dots {
-        let item = buffer.get_mut(ix).unwrap();
+    for ix in bari_ye_dots.iter() {
+        let item = buffer.get_mut(*ix).unwrap();
         let extents = font.get_glyph_extents(item.codepoint);
         item.y_offset = extents.height - dot_position;
+        collider.moved(*ix);
     }
+    debug("\n\nShifted bari-ye dots\n");
+    buffer.debug_svg(&bari_ye_dots);
 }

@@ -1,10 +1,11 @@
 use std::collections::BTreeMap;
 
-use harfbuzz_wasm::{Buffer, BufferItem, CGlyphInfo, CGlyphPosition, Font};
-use itertools::Itertools;
-use kurbo::{Affine, BezPath, PathEl, PathSeg, Rect};
+use harfbuzz_wasm::{Buffer, BufferItem, CGlyphInfo, CGlyphPosition, Font, debug};
+use kurbo::{Affine, BezPath, Rect, Shape};
 
 use crate::{AnchorTable, Category, get_scaled_outline};
+
+const COLORS: [&str; 6] = ["red", "green", "blue", "yellow", "orange", "purple"];
 
 #[allow(dead_code)]
 pub enum Job {
@@ -12,6 +13,7 @@ pub enum Job {
     SetAdvance(i32),
     AdjustXOffset(i32),
     AdjustYOffset(i32),
+    SetYOffset(i32),
     MarkInBariYe,
 }
 
@@ -37,7 +39,11 @@ impl std::fmt::Debug for GulzarGlyph {
         if self.codepoint != 0 {
             f.write_str(&format!("={}", self.codepoint))?;
         }
-        f.write_str(&format!("+{}({:?})", self.x_advance, self.category))?;
+        if self.x_offset != 0 || self.y_offset != 0 {
+            f.write_str(&format!("@{},{}", self.x_offset, self.y_offset))?;
+        }
+        f.write_str(&format!("+{}", self.x_advance))?;
+        f.write_str(&format!("({:?})", self.category))?;
 
         f.write_str("]")
         // f.debug_struct("GulzarGlyph")
@@ -138,17 +144,6 @@ impl GulzarGlyph {
         self.name.contains("space")
     }
 
-    // This is the bounding box of the *positioned* glyph,
-    // i.e. including the full running-total x advance.
-    pub fn bounding_box(&self, font: &Font) -> Rect {
-        let extents = font.get_glyph_extents(self.codepoint);
-        let bl_x = extents.x_bearing + self.x_total_advance + self.x_offset;
-        let bl_y = extents.y_bearing + extents.height + self.y_offset;
-        let tr_x = bl_x + extents.width;
-        let tr_y = bl_y - extents.height;
-        Rect::from_points((bl_x as f64, bl_y as f64), (tr_x as f64, tr_y as f64))
-    }
-
     // Similarly, kurbo representations of a glyph's paths
     // positioned absolutely.
     pub fn positioned_paths(&self) -> Vec<BezPath> {
@@ -163,69 +158,52 @@ impl GulzarGlyph {
         paths
     }
 
-    // Terribly inefficient collision detector
-    pub fn collides(&self, other: &GulzarGlyph, font: &Font) -> bool {
-        // If the bounding boxes don't intersect, we can't collide.
-        if self
-            .bounding_box(font)
-            .intersect(other.bounding_box(font))
-            .area()
-            == 0.0
-        {
-            return false;
-        }
-        let (sx, _sy) = font.get_scale();
-
-        let my_paths = self.positioned_paths();
-        let their_paths = other.positioned_paths();
-        // We could do line sweep or something here, but proof of concept...
-        for p1 in my_paths {
-            for p2 in &their_paths {
-                if intersects(&p1, p2, 50.0 * (sx as f64)) {
-                    return true;
-                }
-            }
-        }
-        false
+    // The box around the glyph where it is, if it has an outline at all.
+    pub fn positioned_bounding_box(&self) -> Option<Rect> {
+        self.positioned_paths()
+            .iter()
+            .map(|path| path.bounding_box())
+            .reduce(|a, b| a.union(b))
     }
 
     // Deliberately moves the job list, because we're done
     fn process_joblist(&mut self, jobs: Vec<Job>) {
+        if jobs.is_empty() {
+            return;
+        }
+        let mut debug_info = format!("Adjusting glyph {}: ", self.name);
+
         for job in jobs {
             match job {
-                Job::AdjustAdvance(i) => self.x_advance += i,
-                Job::SetAdvance(i) => self.x_advance = i,
-                Job::AdjustXOffset(x) => self.x_offset += x,
-                Job::AdjustYOffset(y) => self.y_offset += y,
-                Job::MarkInBariYe => self.in_bari_ye = true,
+                Job::AdjustAdvance(i) => {
+                    debug_info.push_str(&format!("adjusting advance by {} ", i));
+                    self.x_advance += i
+                }
+                Job::SetAdvance(i) => {
+                    debug_info.push_str(&format!("setting advance to {} ", i));
+                    self.x_advance = i
+                }
+                Job::AdjustXOffset(x) => {
+                    debug_info.push_str(&format!("adjusting x offset by {} ", x));
+                    self.x_offset += x
+                }
+                Job::AdjustYOffset(y) => {
+                    debug_info.push_str(&format!("adjusting y offset by {} ", y));
+                    self.y_offset += y
+                }
+                Job::SetYOffset(y) => {
+                    debug_info.push_str(&format!("setting y offset to {} ", y));
+                    self.y_offset = y
+                }
+                Job::MarkInBariYe => {
+                    debug_info.push_str("marking in bari ye ");
+                    self.in_bari_ye = true
+                }
             }
         }
+        debug_info.push('\n');
+        debug(&debug_info);
     }
-}
-
-fn intersects(b1: &BezPath, b2: &BezPath, scale: f64) -> bool {
-    let mut pts1 = vec![];
-    let mut pts2 = vec![];
-    b1.flatten(scale, |el| match el {
-        PathEl::MoveTo(a) => pts1.push(a),
-        PathEl::LineTo(a) => pts1.push(a),
-        _ => {}
-    });
-    b2.flatten(scale, |el| match el {
-        PathEl::MoveTo(a) => pts2.push(a),
-        PathEl::LineTo(a) => pts2.push(a),
-        _ => {}
-    });
-    for (&la1, &la2) in pts1.iter().circular_tuple_windows() {
-        for (&lb1, &lb2) in pts2.iter().circular_tuple_windows() {
-            let seg1 = PathSeg::Line(kurbo::Line::new(la1, la2));
-            let seg2 = kurbo::Line::new(lb1, lb2);
-            if !seg1.intersect_line(seg2).is_empty() {
-                return true;
-            }
-        }
-    }
-    false
 }
 
 pub struct GulzarBuffer {
@@ -291,19 +269,34 @@ impl GulzarBuffer {
     }
 
     pub fn process_joblist(&mut self, jobs: Vec<Vec<Job>>) {
+        let active_indices = jobs
+            .iter()
+            .enumerate()
+            .filter_map(|(i, g)| if !g.is_empty() { Some(i) } else { None })
+            .collect::<Vec<usize>>();
+        if active_indices.is_empty() {
+            return;
+        }
         for (glyph, joblist) in self.buf.glyphs.iter_mut().zip(jobs) {
             glyph.process_joblist(joblist);
         }
         self.update_totals();
+        debug("\n\n");
+        self.debug_svg(&active_indices);
     }
 
     pub fn get(&self, ix: usize) -> Option<&GulzarGlyph> {
         self.buf.glyphs.get(ix)
     }
 
+    pub fn glyphs(&self) -> &[GulzarGlyph] {
+        &self.buf.glyphs
+    }
+
     pub fn get_mut(&mut self, ix: usize) -> Option<&mut GulzarGlyph> {
         self.buf.glyphs.get_mut(ix)
     }
+
     pub fn iter(&self) -> impl Iterator<Item = &GulzarGlyph> {
         self.buf.glyphs.iter()
     }
@@ -322,5 +315,73 @@ impl GulzarBuffer {
             job_list.push(vec![]);
         }
         job_list
+    }
+
+    pub fn debug_svg(&self, highlight: &[usize]) {
+        let Some(rect) = self
+            .buf
+            .glyphs
+            .iter()
+            .filter_map(|glyph| glyph.positioned_bounding_box())
+            .reduce(|a, b| a.union(b))
+        else {
+            return; // Nothing to draw
+        };
+        // Glyph coordinates go up and SVG coordinates go down, so everything
+        // is flipped with scale(1,-1), which puts a point at height y at -y.
+        // The viewBox is in those same flipped coordinates, so its top is the
+        // top of the glyphs, negated. A little padding keeps the outermost
+        // strokes from being clipped.
+        let pad = rect.width().max(rect.height()) * 0.05 + 10.0;
+        let (view_x, view_y) = (rect.min_x() - pad, -rect.max_y() - pad);
+        let (view_w, view_h) = (rect.width() + 2.0 * pad, rect.height() + 2.0 * pad);
+        // A fixed size in pixels, in the proportions of the viewBox, so that
+        // a browser shows the whole thing without having to be told.
+        let width = 800.0;
+        debug(&format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{}" viewBox="{view_x} {view_y} {view_w} {view_h}"><g transform="scale(1,-1)">"#,
+            width * view_h / view_w,
+        ));
+        for (i, glyph) in self.buf.glyphs.iter().enumerate() {
+            for path in &glyph.positioned_paths() {
+                let mut path = path.clone();
+                round_path(&mut path);
+                if let Some(highlight_index) = highlight.iter().position(|&x| x == i) {
+                    let highlight_color = COLORS[highlight_index % COLORS.len()];
+                    debug(&format!(
+                        r#"<path d="{}" fill="{}" />"#,
+                        path.to_svg(),
+                        highlight_color
+                    ));
+                } else {
+                    debug(&format!(r#"<path d="{}" />"#, path.to_svg()));
+                }
+            }
+        }
+        debug("</g></svg>\n");
+    }
+}
+
+fn round_point(point: &mut kurbo::Point) {
+    point.x = (point.x * 1000.0).round() / 1000.0;
+    point.y = (point.y * 1000.0).round() / 1000.0;
+}
+fn round_path(path: &mut BezPath) {
+    // Round path elements to 2 dp
+    for el in path.elements_mut() {
+        match el {
+            kurbo::PathEl::MoveTo(point) => round_point(point),
+            kurbo::PathEl::LineTo(point) => round_point(point),
+            kurbo::PathEl::QuadTo(point, point1) => {
+                round_point(point);
+                round_point(point1);
+            }
+            kurbo::PathEl::CurveTo(point, point1, point2) => {
+                round_point(point);
+                round_point(point1);
+                round_point(point2);
+            }
+            kurbo::PathEl::ClosePath => {}
+        }
     }
 }

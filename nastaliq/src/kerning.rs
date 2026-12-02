@@ -39,7 +39,9 @@ pub fn kern(buffer: &mut GulzarBuffer, scale_factor: f32) {
         // Now we have a left glyph and a right glyph.
         if let Some(to_kern_with) = to_kern_with {
             let mut left_paths = this_item.positioned_paths();
-            let other_paths = &buffer.get(to_kern_with).unwrap().positioned_paths();
+            let Some(other_paths) = &buffer.get(to_kern_with).map(|g| g.positioned_paths()) else {
+                continue;
+            };
             // We're actually going to extend those paths with
             // some more context on the left side,
             // to deal with things like بلی - the choti ye is part

@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 
-use harfbuzz_wasm::{Buffer, BufferItem, CGlyphInfo, CGlyphPosition, Font, debug};
+use harfbuzz_wasm::{Buffer, BufferItem, CGlyphInfo, CGlyphPosition, Font};
 use kurbo::{Affine, BezPath, Rect, Shape};
 
-use crate::{AnchorTable, Category, get_scaled_outline};
+use crate::{AnchorTable, Category, debug, dump_svg, get_scaled_outline};
 
 const COLORS: [&str; 6] = ["red", "green", "blue", "yellow", "orange", "purple"];
 
@@ -209,7 +209,7 @@ impl GulzarGlyph {
             }
         }
         debug_info.push('\n');
-        debug(&debug_info);
+        debug!(&debug_info);
     }
 }
 
@@ -288,8 +288,8 @@ impl GulzarBuffer {
             glyph.process_joblist(joblist);
         }
         self.update_totals();
-        debug("\n\n");
-        self.debug_svg(&active_indices);
+        debug!("\n\n");
+        dump_svg!(self, &active_indices);
     }
 
     pub fn get(&self, ix: usize) -> Option<&GulzarGlyph> {
@@ -345,7 +345,7 @@ impl GulzarBuffer {
         // A fixed size in pixels, in the proportions of the viewBox, so that
         // a browser shows the whole thing without having to be told.
         let width = 800.0;
-        debug(&format!(
+        harfbuzz_wasm::debug(&format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{}" viewBox="{view_x} {view_y} {view_w} {view_h}"><g transform="scale(1,-1)">"#,
             width * view_h / view_w,
         ));
@@ -355,17 +355,17 @@ impl GulzarBuffer {
                 round_path(&mut path);
                 if let Some(highlight_index) = highlight.iter().position(|&x| x == i) {
                     let highlight_color = COLORS[highlight_index % COLORS.len()];
-                    debug(&format!(
+                    harfbuzz_wasm::debug(&format!(
                         r#"<path d="{}" fill="{}" />"#,
                         path.to_svg(),
                         highlight_color
                     ));
                 } else {
-                    debug(&format!(r#"<path d="{}" />"#, path.to_svg()));
+                    harfbuzz_wasm::debug(&format!(r#"<path d="{}" />"#, path.to_svg()));
                 }
             }
         }
-        debug("</g></svg>\n");
+        harfbuzz_wasm::debug("</g></svg>\n");
     }
 }
 

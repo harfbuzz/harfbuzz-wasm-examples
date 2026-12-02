@@ -2,11 +2,11 @@ const BARI_YE_DOT_POSITION: i32 = -150;
 const MIN_ALEF_TUCK: i32 = 50; // If an alif is this close to the end of a bari ye, tuck it inside
 
 use crate::{
-    bariye,
     collision::Collider,
+    debug, dump_svg,
     glyph::{GulzarBuffer, Job},
 };
-use harfbuzz_wasm::{Font, debug};
+use harfbuzz_wasm::Font;
 
 pub fn mark_bari_ye(buffer: &mut GulzarBuffer, font: &Font) {
     let mut bari_ye_counter: Option<i32> = None;
@@ -26,7 +26,7 @@ pub fn mark_bari_ye(buffer: &mut GulzarBuffer, font: &Font) {
             // short by the left side bearing.
             let extents = font.get_glyph_extents(item.codepoint);
             let bari_ye_tail: i32 = extents.x_bearing + extents.width - item.x_advance;
-            debug(&format!(
+            debug!(&format!(
                 "Bari-ye tail for {:} is {:} (bearing={}, width={}, advance={})",
                 item.name, bari_ye_tail, extents.x_bearing, extents.width, item.x_advance
             ));
@@ -47,7 +47,7 @@ pub fn mark_bari_ye(buffer: &mut GulzarBuffer, font: &Font) {
                     // and also check the alef fits
                     && (remainder - g.x_advance) > buffer.to_scaled_units(MIN_ALEF_TUCK)
                 {
-                    debug("It has an alef before it");
+                    debug!("It has an alef before it");
                     // Raise and move the alef slightly
                     job_list[ix].push(Job::SetAdvance(
                         remainder - buffer.to_scaled_units(MIN_ALEF_TUCK) * 4,
@@ -55,7 +55,7 @@ pub fn mark_bari_ye(buffer: &mut GulzarBuffer, font: &Font) {
                     job_list[ix].push(Job::MarkAdvancePadded);
                     job_list[next_base_pos].push(Job::AdjustYOffset(buffer.to_scaled_units(40)));
                 } else {
-                    debug(&format!(
+                    debug!(&format!(
                         "Setting {:} advance to {} to fill bari-ye tail",
                         item.name, remainder,
                     ));
@@ -66,7 +66,7 @@ pub fn mark_bari_ye(buffer: &mut GulzarBuffer, font: &Font) {
             } else {
                 // We're still in the sequence, so we work out
                 // how many we have left.
-                debug(&format!(
+                debug!(&format!(
                     "Subtracting {:} from remainder for {:}",
                     item.x_advance, item.name
                 ));
@@ -117,7 +117,9 @@ pub fn shift_bariye_dots(buffer: &mut GulzarBuffer, font: &Font, collider: &mut 
         return;
     }
     for ix in bari_ye_dots.iter() {
-        let item = buffer.get_mut(*ix).unwrap();
+        let Some(item) = buffer.get_mut(*ix) else {
+            continue;
+        };
         item.y_offset = 0;
         collider.moved(*ix);
     }
@@ -125,39 +127,51 @@ pub fn shift_bariye_dots(buffer: &mut GulzarBuffer, font: &Font, collider: &mut 
     // For each dot that falls within a bari ye and also collides,
     // set its absolute Y offset. You can't do *that* in OpenType!
     for ix in bari_ye_dots.iter() {
-        let item = buffer.get_mut(*ix).unwrap();
+        let Some(item) = buffer.get_mut(*ix) else {
+            continue;
+        };
         let extents = font.get_glyph_extents(item.codepoint);
         item.y_offset = extents.height - dot_position;
         collider.moved(*ix);
     }
-    debug("\n\nShifted bari-ye dots\n");
-    buffer.debug_svg(&bari_ye_dots);
+    debug!("\n\nShifted bari-ye dots\n");
+    dump_svg!(buffer, &bari_ye_dots);
     // Now we want to "horizontally justify" the dots between the first and last
     // within each bari ye sequence
-    let mut bariye_indices = buffer
+    let bari_ye_indices = buffer
         .iter()
         .enumerate()
-        .filter_map(|(ix, item)| if item.is_bari_ye() { Some(ix) } else { None })
+        .filter(|(_, item)| item.is_bari_ye())
+        .map(|(ix, _)| ix)
         .collect::<Vec<_>>();
-    // We don't need the first one
-    bariye_indices.remove(0);
-    // Split the bari ye indices into sequences separted by bariyes
-    let mut each_bariye = vec![vec![]];
-    for dot in bari_ye_dots.iter() {
-        if dot < &bariye_indices[0] {
-            each_bariye.last_mut().unwrap().push(*dot);
-        } else {
-            bariye_indices.remove(0);
-            each_bariye.push(vec![*dot]);
+    // Split the dot indices into one sequence per bari ye. Dots only ever get
+    // marked after the bari ye which marked them, so a dot belongs to the last
+    // bari ye before it.
+    debug!("Splitting bari-ye sequences");
+    let mut each_bariye: Vec<Vec<usize>> = vec![vec![]; bari_ye_indices.len()];
+    for &dot in bari_ye_dots.iter() {
+        // Number of bari yes starting before this dot; the last of those owns it.
+        let preceding = bari_ye_indices.partition_point(|&bari_ye| bari_ye < dot);
+        if let Some(owner) = preceding.checked_sub(1)
+            && let Some(sequence) = each_bariye.get_mut(owner)
+        {
+            sequence.push(dot);
         }
     }
+    debug!(&format!("Each bari-ye sequence: {:?}", each_bariye));
 
     for bari_ye_dots in each_bariye.iter() {
         if bari_ye_dots.len() > 2 {
+            #[allow(clippy::unwrap_used)] // We know there's more than two
             let first_ix = *bari_ye_dots.first().unwrap();
+            #[allow(clippy::unwrap_used)] // We know there's more than two
             let last_ix = *bari_ye_dots.last().unwrap();
-            let first_item = buffer.get(first_ix).unwrap();
-            let last_item = buffer.get(last_ix).unwrap();
+            let Some(first_item) = buffer.get(first_ix) else {
+                continue;
+            };
+            let Some(last_item) = buffer.get(last_ix) else {
+                continue;
+            };
             let first_place = first_item.x_total_advance;
             let total_space = last_item.x_total_advance - first_item.x_total_advance;
             let step = total_space / (bari_ye_dots.len() - 1) as i32;
@@ -167,16 +181,18 @@ pub fn shift_bariye_dots(buffer: &mut GulzarBuffer, font: &Font, collider: &mut 
                 .skip(1)
                 .take(bari_ye_dots.len() - 2)
             {
-                let item = buffer.get_mut(*ix).unwrap();
+                let Some(item) = buffer.get_mut(*ix) else {
+                    continue;
+                };
                 // Work out where we want to put it, then work out the adjustment needed to get it there
                 let target_x_total_advance = first_place + step * i as i32;
                 let adjustment = target_x_total_advance - item.x_total_advance;
-                debug(&format!("Adjusting {} by {}", item.name, adjustment));
+                debug!(&format!("Adjusting {} by {}", item.name, adjustment));
                 item.x_offset += adjustment;
                 collider.moved(*ix);
             }
         }
-        debug("\n\nJustified bari-ye dots\n");
-        buffer.debug_svg(bari_ye_dots);
+        debug!("\n\nJustified bari-ye dots\n");
+        dump_svg!(buffer, &bari_ye_dots);
     }
 }

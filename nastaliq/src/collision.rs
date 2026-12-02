@@ -1,4 +1,4 @@
-use harfbuzz_wasm::debug;
+use crate::{debug, dump_svg};
 use kurbo::{BezPath, PathEl, Point, flatten};
 
 use crate::glyph::{GulzarBuffer, GulzarGlyph};
@@ -309,8 +309,12 @@ impl Collider {
         let (dx, dy) = (tx - mx, ty - my);
         self.outline(glyphs, i);
         self.outline(glyphs, j);
-        let mine = self.outlines[i].as_ref().unwrap();
-        let theirs = self.outlines[j].as_ref().unwrap();
+        let Some(mine) = self.outlines[i].as_ref() else {
+            return false;
+        };
+        let Some(theirs) = self.outlines[j].as_ref() else {
+            return false;
+        };
         // Everything is measured in the frame of the first glyph. Only the
         // segments of each outline that come near the other one need to be
         // measured against each other.
@@ -393,7 +397,7 @@ pub fn avoid_dots(
         // A dot looks NEAR glyphs back, so the dots which could now collide
         // with the one we moved are the NEAR after it at most.
         checked = (to_move + NEAR + 1).min(buffer_len);
-        debug(&format!("\nMoved dot at index {}\n", to_move));
-        buffer.debug_svg(&[to_move]);
+        debug!(&format!("\nMoved dot at index {}\n", to_move));
+        dump_svg!(buffer, &[to_move]);
     }
 }

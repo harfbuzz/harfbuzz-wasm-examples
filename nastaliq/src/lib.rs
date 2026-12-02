@@ -1,3 +1,4 @@
+#![deny(clippy::unwrap_used)]
 mod attachment;
 mod bariye;
 mod collision;
@@ -7,7 +8,7 @@ mod kerning;
 mod spacing;
 
 // Routines for interfacing with Harfbuzz
-use harfbuzz_wasm::{Font, debug};
+use harfbuzz_wasm::Font;
 // With the Harfbuzz interface, we can choose how we want
 // to represent a glyph. Here we use our own custom glyph
 // representation so we can do clever things with it.
@@ -17,6 +18,26 @@ use kurbo::{Affine, BezPath, Shape};
 use std::collections::HashMap;
 
 use wasm_bindgen::prelude::*;
+
+const DEBUGGING: bool = false;
+const DEBUG_SVG: bool = false;
+
+#[macro_export]
+macro_rules! debug {
+    ($str:expr) => {
+        if $crate::DEBUGGING {
+            harfbuzz_wasm::debug(&$str);
+        }
+    };
+}
+#[macro_export]
+macro_rules! dump_svg {
+    ($buffer: expr, $highlight: expr) => {
+        if $crate::DEBUG_SVG {
+            $buffer.debug_svg($highlight);
+        }
+    };
+}
 
 use crate::{
     attachment::{perform_cursive_attachment, perform_mark_attachment},
@@ -171,7 +192,7 @@ pub fn shape(
     let (x_scale, _y_scale) = font.get_scale();
     let upem = face.get_upem();
     let scale_factor: f32 = x_scale as f32 / upem as f32;
-    debug(&format!("Scale factor: {:}", scale_factor));
+    debug!(&format!("Scale factor: {:}", scale_factor));
 
     // Now we load the anchor data from the font. Tags are case sensitive:
     // this table really is tagged "ANKR". It can be missing (or empty) in a
@@ -195,12 +216,12 @@ pub fn shape(
     // hung off the glyphs it has placed.
     perform_cursive_attachment(&mut buffer, &font, &anchors);
 
-    debug("\n\nPerforming cursive attachment:\n\n");
-    buffer.debug_svg(&[]);
+    debug!("\n\nPerforming cursive attachment:\n\n");
+    dump_svg!(buffer, &[]);
     perform_mark_attachment(&mut buffer, &anchors);
-    debug("\nPerforming mark attachment:\n\n");
-    buffer.debug_svg(&[]);
-    debug("Performing kerning:");
+    debug!("\nPerforming mark attachment:\n\n");
+    dump_svg!(buffer, &[]);
+    debug!("Performing kerning:");
     kern(&mut buffer, scale_factor);
     // From here on we look for glyphs that collide. One collider does the
     // tests for the whole buffer, and keeps what it works out until a glyph
@@ -213,7 +234,7 @@ pub fn shape(
     // Last of all, even out the gaps between words. This only moves the spaces
     // and what follows them, so it has to come after everything that looks at
     // where a glyph's ink is.
-    debug("\nEqualizing word spacing:\n\n");
+    debug!("\nEqualizing word spacing:\n\n");
     equalize_word_spacing(&mut buffer);
 
     // And we are done. Hand the buffer back to harfbuzz.

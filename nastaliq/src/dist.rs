@@ -83,8 +83,8 @@ fn least_distance(left: &Outline, right: &Outline) -> Option<f64> {
     best.is_finite().then(|| best.sqrt())
 }
 
-pub fn path_distance(left_paths: &[BezPath], right_paths: &[BezPath]) -> Option<f32> {
-    let left = Outline::of(left_paths, TOLERANCE);
-    let right = Outline::of(right_paths, TOLERANCE);
-    least_distance(&left, &right).map(|d| d as f32)
-}
+// pub fn path_distance(left_paths: &[BezPath], right_paths: &[BezPath]) -> Option<f32> {
+//     let left = Outline::of(left_paths, TOLERANCE);
+//     let right = Outline::of(right_paths, TOLERANCE);
+//     least_distance(&left, &right).map(|d| d as f32)
+// }

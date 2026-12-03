@@ -25,15 +25,10 @@
 //! ```
 use std::ffi::{c_int, CStr, CString};
 
-pub fn ot_round<T>(value: T) -> i32
-where
-    T: Into<f64>,
-{
-    (value.into() as f32 + 0.5_f32).floor() as i32
-}
-
 #[cfg(feature = "kurbo")]
 use kurbo::BezPath;
+
+use font_types::F2Dot14;
 
 // We don't use #[wasm_bindgen] here because that makes
 // assumptions about Javascript calling conventions. We
@@ -41,23 +36,42 @@ use kurbo::BezPath;
 // them in unsafe-land!
 #[link(wasm_import_module = "env")]
 extern "C" {
+    fn script_get_horizontal_direction(script: u32) -> u32;
+
+    fn blob_free(blob: *mut Blob);
+
+    fn buffer_contents_realloc(contents: *mut BufferContents, size: u32) -> bool;
+    fn buffer_contents_free(contents: *mut BufferContents);
+    fn buffer_copy_contents(buffer: u32, contents: *mut BufferContents) -> bool;
+    fn buffer_set_contents(buffer: u32, contents: *const BufferContents) -> bool;
+    fn buffer_get_direction(buffer: u32) -> u32;
+    fn buffer_get_script(buffer: u32) -> u32;
+    fn buffer_reverse(buffer: u32);
+    fn buffer_reverse_clusters(buffer: u32);
+
+    fn face_create(blob: *const Blob, index: u32) -> u32;
+    fn face_copy_table(face: u32, tag: u32, blob: *mut Blob) -> bool;
     fn face_get_upem(face: u32) -> u32;
+    fn face_destroy(face: u32);
+
+    fn font_create(face: u32) -> u32;
+    fn font_destroy(font: u32);
     fn font_get_face(font: u32) -> u32;
-    fn font_get_glyph(font: u32, unicode: u32, uvs: u32) -> u32;
     fn font_get_scale(font: u32, x_scale: *mut i32, y_scale: *mut i32);
-    fn font_get_glyph_extents(font: u32, glyph: u32, extents: *mut CGlyphExtents) -> bool;
-    fn font_glyph_to_string(font: u32, glyph: u32, str: *const u8, len: u32);
+    fn font_get_glyph(font: u32, unicode: u32, uvs: u32) -> u32;
     fn font_get_glyph_h_advance(font: u32, glyph: u32) -> i32;
     fn font_get_glyph_v_advance(font: u32, glyph: u32) -> i32;
-    fn font_copy_glyph_outline(font: u32, glyph: u32, outline: *mut CGlyphOutline) -> bool;
-    fn face_copy_table(font: u32, tag: u32, blob: *mut Blob) -> bool;
-    fn buffer_copy_contents(buffer: u32, cbuffer: *mut CBufferContents) -> bool;
-    fn buffer_set_contents(buffer: u32, cbuffer: &CBufferContents) -> bool;
-    fn buffer_contents_free(cbuffer: *mut CBufferContents);
+    fn font_get_glyph_extents(font: u32, glyph: u32, extents: *mut CGlyphExtents) -> bool;
+    fn font_glyph_to_string(font: u32, glyph: u32, str: *const u8, len: u32);
+    fn coords_free(coords: *mut CCoords);
+    fn font_copy_coords(font: u32, coords: *mut CCoords) -> bool;
+    fn font_set_coords(font: u32, coords: *const CCoords) -> bool;
+
     fn glyph_outline_free(outline: *mut CGlyphOutline);
+    fn font_copy_glyph_outline(font: u32, glyph: u32, outline: *mut CGlyphOutline) -> bool;
+
     fn feature_copy_contents(features: u32, num_features: u32, output: *mut CFFeatures) -> bool;
     fn features_free(features: *mut CFFeatures);
-    fn debugprint(s: *const u8);
     fn shape_with(
         font: u32,
         buffer: u32,
@@ -65,20 +79,139 @@ extern "C" {
         num_features: u32,
         shaper: *const u8,
     ) -> i32;
+
+    fn debugprint(s: *const u8);
+}
+
+/// The `len` values that Harfbuzz put at `data`, or the empty slice if
+/// there are none to be had.
+///
+/// Harfbuzz gives a length of 0 where it had nothing to copy or could not
+/// make the copy. The pointer that comes with it may be null, which
+/// `slice::from_raw_parts` is not to be given, or may name a block that
+/// holds nothing of use: a length of 0 gives the empty slice whatever the
+/// pointer is.
+///
+/// # Safety
+///
+/// If `data` is not null and `len` is not 0, then `data` must point to
+/// `len` initialized values of `T` in one allocation, and nothing may
+/// write those values or free the allocation for the lifetime `'a`, which
+/// the caller chooses.
+unsafe fn host_slice<'a, T>(data: *const T, len: usize) -> &'a [T] {
+    let most = isize::MAX as usize / std::mem::size_of::<T>().max(1);
+    // An alignment is a power of two.
+    let aligned = data as usize & (std::mem::align_of::<T>() - 1) == 0;
+    if data.is_null() || len == 0 || len > most || !aligned {
+        return &[];
+    }
+    // SAFETY: `data` is not null and `len` is not 0, so the caller has
+    // promised `len` initialized values of `T` in one allocation, neither
+    // written nor freed while `'a` lasts. `data` is aligned for `T` and
+    // the slice is at most `isize::MAX` bytes: both checked above. That
+    // is all that `slice::from_raw_parts` asks for.
+    unsafe { std::slice::from_raw_parts(data, len) }
+}
+
+/// The direction text runs in, as Harfbuzz numbers the directions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Direction {
+    /// Not a valid direction.
+    Invalid = 0,
+    /// Left to right.
+    LeftToRight = 4,
+    /// Right to left.
+    RightToLeft = 5,
+    /// Top to bottom.
+    TopToBottom = 6,
+    /// Bottom to top.
+    BottomToTop = 7,
+}
+
+impl Direction {
+    /// Convert the number that Harfbuzz uses for a direction.
+    pub fn from_raw(raw: u32) -> Self {
+        match raw {
+            4 => Self::LeftToRight,
+            5 => Self::RightToLeft,
+            6 => Self::TopToBottom,
+            7 => Self::BottomToTop,
+            _ => Self::Invalid,
+        }
+    }
+
+    /// Whether this is a valid direction.
+    pub fn is_valid(self) -> bool {
+        ((self as u32) & !3) == 4
+    }
+
+    /// Whether text in this direction runs horizontally.
+    pub fn is_horizontal(self) -> bool {
+        ((self as u32) & !1) == 4
+    }
+
+    /// Whether text in this direction runs vertically.
+    pub fn is_vertical(self) -> bool {
+        ((self as u32) & !1) == 6
+    }
+
+    /// Whether this direction runs forwards.
+    pub fn is_forward(self) -> bool {
+        ((self as u32) & !2) == 4
+    }
+
+    /// Whether this direction runs backwards.
+    pub fn is_backward(self) -> bool {
+        ((self as u32) & !2) == 5
+    }
+
+    /// The direction opposite to this one.
+    pub fn reverse(self) -> Self {
+        Self::from_raw((self as u32) ^ 1)
+    }
+
+    /// The direction Harfbuzz lays a script out in horizontally.
+    ///
+    /// `script` is an ISO 15924 script tag, such as `b"Latn"`.
+    pub fn for_script(script: [u8; 4]) -> Self {
+        Self::from_raw(unsafe { script_get_horizontal_direction(u32::from_be_bytes(script)) })
+    }
 }
 
 /// An opaque reference to a font at a given size and
 /// variation. It is equivalent to the `hb_font_t` pointer
 /// in Harfbuzz.
+///
+/// A font from [`Font::from_ref`] belongs to Harfbuzz, which destroys
+/// it when the shaping is done. A font from [`Font::create`] belongs to
+/// this module, and is destroyed when the `Font` is dropped.
 #[derive(Debug)]
-pub struct Font(u32);
+pub struct Font {
+    ptr: u32,
+    owned: bool,
+}
 
 impl Font {
     /// Initialize a `Font` struct from the reference provided
     /// by Harfbuzz to the `shape` function.
     pub fn from_ref(ptr: u32) -> Self {
-        Self(ptr)
+        Self { ptr, owned: false }
     }
+
+    /// Create a font from a face.
+    ///
+    /// The font is destroyed when it is dropped. Returns `None` if
+    /// Harfbuzz could not make one.
+    pub fn create(face: &Face) -> Option<Self> {
+        let ptr = unsafe { font_create(face.ptr) };
+        if ptr == 0 {
+            None
+        } else {
+            Some(Self { ptr, owned: true })
+        }
+    }
+
     /// Call the given Harfbuzz shaper on a buffer reference.
     ///
     /// For example, `font.shape_with(buffer_ref, "ot")` will
@@ -88,13 +221,16 @@ impl Font {
     pub fn shape_with(&self, buffer_ref: u32, shaper: &str) {
         let c_shaper = CString::new(shaper).unwrap();
         unsafe {
-            shape_with(self.0, buffer_ref, 0, 0, c_shaper.as_ptr() as *const u8);
+            shape_with(self.ptr, buffer_ref, 0, 0, c_shaper.as_ptr() as *const u8);
         }
     }
 
     /// Return the font face object that this font belongs to.
     pub fn get_face(&self) -> Face {
-        Face(unsafe { font_get_face(self.0) })
+        Face {
+            ptr: unsafe { font_get_face(self.ptr) },
+            owned: false,
+        }
     }
 
     /// Map a Unicode codepoint to a glyph ID.
@@ -106,26 +242,26 @@ impl Font {
     /// Unicode Variation Sequences. Generally you will pass
     /// `0`.
     pub fn get_glyph(&self, unicode: u32, uvs: u32) -> u32 {
-        unsafe { font_get_glyph(self.0, unicode, uvs) }
+        unsafe { font_get_glyph(self.ptr, unicode, uvs) }
     }
 
     /// Get the extents for a given glyph ID, in its design position.
     pub fn get_glyph_extents(&self, glyph: u32) -> CGlyphExtents {
         let mut extents = CGlyphExtents::default();
         unsafe {
-            font_get_glyph_extents(self.0, glyph, &mut extents);
+            font_get_glyph_extents(self.ptr, glyph, &mut extents);
         }
         extents
     }
 
     /// Get the default advance width for a given glyph ID.
     pub fn get_glyph_h_advance(&self, glyph: u32) -> i32 {
-        unsafe { font_get_glyph_h_advance(self.0, glyph) }
+        unsafe { font_get_glyph_h_advance(self.ptr, glyph) }
     }
 
     /// Get the default vertical advance for a given glyph ID.
-    fn get_glyph_v_advance(&self, glyph: u32) -> i32 {
-        unsafe { font_get_glyph_v_advance(self.0, glyph) }
+    pub fn get_glyph_v_advance(&self, glyph: u32) -> i32 {
+        unsafe { font_get_glyph_v_advance(self.ptr, glyph) }
     }
 
     /// Get the name of a glyph.
@@ -135,7 +271,7 @@ impl Font {
     pub fn get_glyph_name(&self, glyph: u32) -> String {
         let mut s = [1u8; 32];
         unsafe {
-            font_glyph_to_string(self.0, glyph, s.as_mut_ptr(), 32);
+            font_glyph_to_string(self.ptr, glyph, s.as_mut_ptr(), 32);
         }
         unsafe { CStr::from_ptr(s.as_ptr() as *const _) }
             .to_str()
@@ -153,12 +289,50 @@ impl Font {
         let mut y_scale: i32 = 0;
         unsafe {
             font_get_scale(
-                self.0,
+                self.ptr,
                 &mut x_scale as *mut c_int,
                 &mut y_scale as *mut c_int,
             )
         };
         (x_scale, y_scale)
+    }
+
+    /// Get the font's normalized variation coordinates.
+    ///
+    /// The values are in the fixed-point form that
+    /// `hb_font_get_var_coords_normalized` returns. The vector is empty
+    /// if the font has no variation coordinates.
+    pub fn get_coords(&self) -> Vec<f32> {
+        let mut coords = CCoords {
+            length: 0,
+            coords: std::ptr::null_mut(),
+        };
+        unsafe { font_copy_coords(self.ptr, &mut coords) };
+        // SAFETY: if `font_copy_coords` copied anything, `coords` names
+        // exactly that many initialized values, in a block that it
+        // allocated in this module. Only `coords` has the pointer:
+        // nothing writes the block, and `coords_free` below frees it
+        // after the last use of the slice.
+        let result = unsafe { host_slice(coords.coords, coords.length as usize) }
+            .iter()
+            .map(|&x| F2Dot14::from_bits(x as i16).to_f32())
+            .collect::<Vec<f32>>();
+        unsafe { coords_free(&mut coords) };
+        result
+    }
+
+    /// Set the font's normalized variation coordinates.
+    ///
+    /// The values are in the fixed-point form that
+    /// `hb_font_set_var_coords_normalized` takes; an empty slice gives
+    /// the font its default instance. Returns whether Harfbuzz took
+    /// them.
+    pub fn set_coords(&self, coords: &[i32]) -> bool {
+        let coords = CCoords {
+            length: coords.len() as u32,
+            coords: coords.as_ptr() as *mut i32,
+        };
+        unsafe { font_set_coords(self.ptr, &coords) }
     }
 
     #[cfg(feature = "kurbo")]
@@ -170,12 +344,28 @@ impl Font {
             n_contours: 0,
             contours: std::ptr::null_mut(),
         };
-        let end_pts_of_contours: &[usize] = unsafe {
-            font_copy_glyph_outline(self.0, glyph, &mut outline);
-            std::slice::from_raw_parts(outline.contours, outline.n_contours as usize)
-        };
-        let points: &[CGlyphOutlinePoint] =
-            unsafe { std::slice::from_raw_parts(outline.points, outline.n_points as usize) };
+        // SAFETY: `font_copy_glyph_outline` takes a font token, a glyph
+        // and a pointer to a `glyph_outline_t` that it may read and write
+        // for the call. `self.ptr` is the token this `Font` was made from,
+        // and `&mut outline` is a live, exclusive `CGlyphOutline`, which
+        // has the layout of `glyph_outline_t` (`repr(C)`: a count and a
+        // pointer, twice, of 32 bits each in a module). The outline goes
+        // in empty, so Harfbuzz frees nothing of ours.
+        unsafe {
+            font_copy_glyph_outline(self.ptr, glyph, &mut outline);
+        }
+        // SAFETY: Harfbuzz leaves both counts at 0 unless it made the
+        // copy: then `n_contours` indices are at `contours` and `n_points`
+        // points at `points`, each in a block that it allocated in this
+        // module for this call. A point is two floats and a number, and
+        // an index is a number: any bits are a value of those. A count of
+        // 0 may come with any pointer, which `host_slice` then does not
+        // look at. Only `outline` has the pointers: nothing writes the
+        // blocks, and they are freed by `glyph_outline_free` at the end of
+        // this function, after the last use of the two slices.
+        let end_pts_of_contours: &[usize] =
+            unsafe { host_slice(outline.contours, outline.n_contours) };
+        let points: &[CGlyphOutlinePoint] = unsafe { host_slice(outline.points, outline.n_points) };
         let mut results: Vec<BezPath> = vec![];
         let mut start_pt: usize = 0;
         for end_pt in end_pts_of_contours {
@@ -186,9 +376,9 @@ impl Font {
             while ix < this_contour.len() {
                 let point = &this_contour[ix];
                 match point.pointtype {
-                    PointType::MoveTo => path.move_to((point.x as f64, point.y as f64)),
-                    PointType::LineTo => path.line_to((point.x as f64, point.y as f64)),
-                    PointType::QuadraticTo => {
+                    MOVE_TO => path.move_to((point.x as f64, point.y as f64)),
+                    LINE_TO => path.line_to((point.x as f64, point.y as f64)),
+                    QUADRATIC_TO => {
                         ix += 1;
                         let end_pt = &this_contour[ix];
                         path.quad_to(
@@ -196,7 +386,7 @@ impl Font {
                             (end_pt.x as f64, end_pt.y as f64),
                         );
                     }
-                    PointType::CubicTo => {
+                    CUBIC_TO => {
                         ix += 1;
                         let mid_pt = &this_contour[ix];
                         ix += 1;
@@ -207,6 +397,9 @@ impl Font {
                             (end_pt.x as f64, end_pt.y as f64),
                         );
                     }
+                    // A type that Harfbuzz did not have when this was
+                    // written.
+                    _ => {}
                 }
                 ix += 1;
             }
@@ -218,15 +411,47 @@ impl Font {
     }
 }
 
+impl Drop for Font {
+    fn drop(&mut self) {
+        if self.owned {
+            unsafe { font_destroy(self.ptr) }
+        }
+    }
+}
+
 /// An opaque reference to a font face, equivalent to the `hb_face_t` pointer
 /// in Harfbuzz.
 ///
 /// This is generally returned from [`Font::get_face`].
+///
+/// A face from [`Font::get_face`] belongs to Harfbuzz, which destroys it
+/// when the shaping is done. A face from [`Face::create`] belongs to this
+/// module, and is destroyed when the `Face` is dropped.
 #[derive(Debug)]
-pub struct Face(u32);
+pub struct Face {
+    ptr: u32,
+    owned: bool,
+}
 
 impl Face {
+    /// Create a face from the contents of a blob.
+    ///
+    /// `index` selects the face in a font collection. Harfbuzz copies
+    /// the data, so the blob may be dropped afterwards. The face is
+    /// destroyed when it is dropped. Returns `None` if Harfbuzz could
+    /// not make one.
+    pub fn create(blob: &Blob, index: u32) -> Option<Self> {
+        let ptr = unsafe { face_create(blob, index) };
+        if ptr == 0 {
+            None
+        } else {
+            Some(Self { ptr, owned: true })
+        }
+    }
+
     /// Get a blob containing the contents of the given binary font table.
+    ///
+    /// The blob is empty if the font has no such table.
     pub fn reference_table(&self, tag: &str) -> Blob {
         let mut tag_u: u32 = 0;
         let mut chars = tag.chars();
@@ -238,15 +463,31 @@ impl Face {
             data: std::ptr::null_mut(),
             length: 0,
         };
+        // SAFETY: `face_copy_table` takes a face token and a pointer to a
+        // `blob_t` that it may read and write for the call. `self.ptr` is
+        // the token this `Face` was made from, and `&mut blob` is a live,
+        // exclusive `Blob`, which has the layout of `blob_t` (`repr(C)`:
+        // a `u32` length, then the data pointer). The blob goes in empty,
+        // so Harfbuzz frees nothing of ours. It leaves it empty, or with
+        // `data` naming a block of `length` bytes that it allocated in
+        // this module and filled with the table: the invariant of `Blob`.
         unsafe {
-            face_copy_table(self.0, tag_u, &mut blob);
+            face_copy_table(self.ptr, tag_u, &mut blob);
         }
         blob
     }
 
     /// Get the face's design units per em.
     pub fn get_upem(&self) -> u32 {
-        unsafe { face_get_upem(self.0) }
+        unsafe { face_get_upem(self.ptr) }
+    }
+}
+
+impl Drop for Face {
+    fn drop(&mut self) {
+        if self.owned {
+            unsafe { face_destroy(self.ptr) }
+        }
     }
 }
 
@@ -279,60 +520,139 @@ impl<T: BufferItem> Buffer<T> {
     /// The `Buffer` struct implements Drop, meaning that when the shaping
     /// function is finished, the buffer contents are sent back to Harfbuzz.
     pub fn from_ref(ptr: u32) -> Self {
-        let mut c_contents = CBufferContents {
-            info: std::ptr::null_mut(),
-            position: std::ptr::null_mut(),
-            length: 0,
-        };
-
-        unsafe {
-            buffer_copy_contents(ptr, &mut c_contents) || panic!("Couldn't copy buffer contents")
-        };
-        let positions: Vec<CGlyphPosition> = unsafe {
-            std::slice::from_raw_parts(c_contents.position, c_contents.length as usize).to_vec()
-        };
-        let infos: Vec<CGlyphInfo> = unsafe {
-            std::slice::from_raw_parts(c_contents.info, c_contents.length as usize).to_vec()
-        };
-        unsafe { buffer_contents_free(&mut c_contents) };
-        Buffer {
-            glyphs: infos
-                .into_iter()
-                .zip(positions.into_iter())
-                .map(|(i, p)| T::from_c(i, p))
-                .collect(),
+        let mut buffer = Buffer {
             _ptr: ptr,
+            glyphs: Vec::new(),
+        };
+        buffer.reload();
+        buffer
+    }
+
+    /// The direction of the buffer.
+    pub fn get_direction(&self) -> Direction {
+        Direction::from_raw(unsafe { buffer_get_direction(self._ptr) })
+    }
+
+    /// The script of the buffer, as an ISO 15924 tag such as `b"Latn"`.
+    pub fn get_script(&self) -> [u8; 4] {
+        u32_to_tag(unsafe { buffer_get_script(self._ptr) })
+    }
+
+    /// Reverse the order of the glyphs in the buffer.
+    pub fn reverse(&mut self) {
+        self.write_back();
+        unsafe { buffer_reverse(self._ptr) };
+        self.reload();
+    }
+
+    /// Reverse the order of the glyphs, and of the glyphs within each
+    /// cluster.
+    pub fn reverse_clusters(&mut self) {
+        self.write_back();
+        unsafe { buffer_reverse_clusters(self._ptr) };
+        self.reload();
+    }
+
+    fn reload(&mut self) {
+        let mut contents = BufferContents::new();
+        let copied = unsafe { buffer_copy_contents(self._ptr, &mut contents) };
+        if !copied {
+            panic!("Couldn't copy buffer contents");
+        }
+        // SAFETY: `buffer_copy_contents` returned true, so `length` is 0
+        // or `info` and `position` each name that many items, in a block
+        // that Harfbuzz allocated in this module for this call and filled
+        // in. Only `contents` has the pointers: nothing writes the blocks,
+        // and they are freed when `contents` is dropped, after both have
+        // been copied into vectors.
+        let positions = contents.positions().to_vec();
+        let infos = contents.infos().to_vec();
+        self.glyphs = infos
+            .into_iter()
+            .zip(positions)
+            .map(|(info, position)| T::from_c(info, position))
+            .collect();
+    }
+
+    fn write_back(&mut self) {
+        let glyphs = std::mem::take(&mut self.glyphs);
+        let (mut infos, mut positions): (Vec<CGlyphInfo>, Vec<CGlyphPosition>) =
+            glyphs.into_iter().map(|g| g.to_c()).unzip();
+        let contents = BufferContents {
+            length: positions.len() as u32,
+            info: infos.as_mut_ptr(),
+            position: positions.as_mut_ptr(),
+        };
+        let copied = unsafe { buffer_set_contents(self._ptr, &contents) };
+        // The two arrays are Rust's, not Harfbuzz's: `BufferContents::drop`
+        // must not give them back to the host.
+        std::mem::forget(contents);
+        if !copied {
+            panic!("Couldn't set buffer contents");
         }
     }
 }
 
 impl<T: BufferItem> Drop for Buffer<T> {
     fn drop(&mut self) {
-        let mut positions: Vec<CGlyphPosition>;
-        let mut infos: Vec<CGlyphInfo>;
-        let glyphs = std::mem::take(&mut self.glyphs);
-        (infos, positions) = glyphs.into_iter().map(|g| g.to_c()).unzip();
-        let c_contents = CBufferContents {
-            length: positions.len() as u32,
-            info: infos[..].as_mut_ptr(),
-            position: positions[..].as_mut_ptr(),
-        };
-        unsafe {
-            if !buffer_set_contents(self._ptr, &c_contents) {
-                panic!("Couldn't set buffer contents");
-            }
-        }
+        self.write_back();
     }
 }
 
 /// Some data provided by Harfbuzz.
+///
+/// Harfbuzz allocates the memory for it in the module, and gets it back
+/// when the `Blob` is dropped.
 #[derive(Debug)]
 #[repr(C)]
 pub struct Blob {
+    // INVARIANT: either `length` is 0, or `data` names a block of `length`
+    // initialized bytes that Harfbuzz allocated in this module for this
+    // `Blob` alone and that has not been freed. The fields are private so
+    // that nothing outside this crate can make a `Blob` or change one.
     /// Length of the blob in bytes
-    pub length: u32,
+    length: u32,
     /// A raw pointer to the contents
-    pub data: *mut u8,
+    data: *mut u8,
+}
+
+impl Blob {
+    /// The contents.
+    pub fn as_slice(&self) -> &[u8] {
+        // SAFETY: by the invariant, if `length` is not 0 then `data` names
+        // one block of `length` initialized bytes. Only this `Blob` knows
+        // the block: nothing writes it, and it is freed in `drop`, which
+        // takes `&mut self` and so cannot run while the slice borrows
+        // `self`.
+        unsafe { host_slice(self.data, self.length as usize) }
+    }
+
+    /// Length of the contents in bytes.
+    pub fn len(&self) -> usize {
+        self.length as usize
+    }
+
+    /// Whether there are no contents.
+    pub fn is_empty(&self) -> bool {
+        self.length == 0
+    }
+}
+
+impl Drop for Blob {
+    fn drop(&mut self) {
+        // SAFETY: `blob_free` takes a pointer to a `blob_t` that it may
+        // read and write for the call, whose `data` is null or a block
+        // that Harfbuzz allocated in this module and has not freed; it
+        // frees the block and empties the structure, or does neither if
+        // the call has used up its allowance of work. `self` is a live,
+        // exclusive `Blob` with the layout of `blob_t` (`repr(C)`). By the
+        // invariant `data` is such a block or the blob is empty, in which
+        // case `data` is null: `reference_table` starts from null, and
+        // Harfbuzz only stores a block together with a length that is
+        // not 0. The block is freed once: `drop` runs once, nothing else
+        // calls `blob_free`, and a `Blob` cannot be copied.
+        unsafe { blob_free(self) }
+    }
 }
 
 /// Glyph information in a buffer item provided by Harfbuzz
@@ -377,6 +697,12 @@ pub struct CGlyphExtents {
     pub height: i32,
 }
 
+#[repr(C)]
+struct CCoords {
+    length: u32,
+    coords: *mut i32,
+}
+
 /// An OpenType feature passed to the shaper.
 #[derive(Debug, Clone, Copy)]
 pub struct Feature {
@@ -395,12 +721,69 @@ pub const FEATURE_GLOBAL_START: u32 = 0;
 /// End index for features that apply globally.
 pub const FEATURE_GLOBAL_END: u32 = u32::MAX;
 
+/// Room for the glyph info and position arrays of a Harfbuzz buffer.
+///
+/// Harfbuzz allocates the arrays in this module's memory, and frees the
+/// room when the `BufferContents` is dropped.
 #[derive(Debug)]
 #[repr(C)]
-struct CBufferContents {
+pub struct BufferContents {
     length: u32,
     info: *mut CGlyphInfo,
     position: *mut CGlyphPosition,
+}
+
+impl BufferContents {
+    /// Empty contents, with no room for any items.
+    pub fn new() -> Self {
+        Self {
+            length: 0,
+            info: std::ptr::null_mut(),
+            position: std::ptr::null_mut(),
+        }
+    }
+
+    /// Make room for `size` items, keeping the items that are there.
+    ///
+    /// Returns whether Harfbuzz could make the room. It always can when
+    /// there is room for `size` items already.
+    pub fn realloc(&mut self, size: u32) -> bool {
+        unsafe { buffer_contents_realloc(self, size) }
+    }
+
+    /// The number of items there is room for.
+    pub fn len(&self) -> usize {
+        self.length as usize
+    }
+
+    /// Whether there is no room for any items.
+    pub fn is_empty(&self) -> bool {
+        self.length == 0
+    }
+
+    // Only meaningful after a successful `buffer_copy_contents`, which
+    // fills the room. `realloc` alone leaves it uninitialized.
+    fn infos(&self) -> &[CGlyphInfo] {
+        unsafe { host_slice(self.info, self.length as usize) }
+    }
+
+    // Only meaningful after a successful `buffer_copy_contents`, which
+    // fills the room. `realloc` alone leaves it uninitialized.
+    fn positions(&self) -> &[CGlyphPosition] {
+        unsafe { host_slice(self.position, self.length as usize) }
+    }
+}
+
+impl Default for BufferContents {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for BufferContents {
+    fn drop(&mut self) {
+        unsafe { buffer_contents_free(self) }
+    }
 }
 
 #[derive(Debug)]
@@ -474,22 +857,20 @@ impl BufferItem for Glyph {
     }
 }
 
-#[repr(C)]
-#[allow(clippy::enum_variant_names)]
-#[derive(Clone, Debug)]
-enum PointType {
-    MoveTo,
-    LineTo,
-    QuadraticTo,
-    CubicTo,
-}
+// The types of an outline's points, as Harfbuzz numbers them. They are
+// read as numbers: memory that the host wrote is not to be taken for a
+// Rust enum, which may only ever hold the values it has.
+const MOVE_TO: u32 = 0;
+const LINE_TO: u32 = 1;
+const QUADRATIC_TO: u32 = 2;
+const CUBIC_TO: u32 = 3;
 
 #[repr(C)]
 #[derive(Clone, Debug)]
 struct CGlyphOutlinePoint {
     x: f32,
     y: f32,
-    pointtype: PointType,
+    pointtype: u32,
 }
 
 #[repr(C)]
@@ -531,8 +912,12 @@ impl Features {
                 feature_copy_contents(ptr, count, &mut c_features);
             }
         }
-        let slice =
-            unsafe { std::slice::from_raw_parts(c_features.features, c_features.length as usize) };
+        // SAFETY: `length` is 0, as it started, unless Harfbuzz put that
+        // many features at `features`, in a block it allocated in this
+        // module for this call. Only `c_features` has the pointer: nothing
+        // writes the block, and it is freed by `features_free` below,
+        // after the last use of the slice.
+        let slice = unsafe { host_slice(c_features.features, c_features.length as usize) };
         let features: Vec<Feature> = slice
             .iter()
             .map(|f| Feature {

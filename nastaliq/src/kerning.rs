@@ -2,9 +2,8 @@ use crate::{
     dist::determine_kern,
     glyph::{GulzarBuffer, Job},
 };
-const KERN_DISTANCE: f32 = 70.0;
 
-pub fn kern(buffer: &mut GulzarBuffer, scale_factor: f32) {
+pub fn kern(buffer: &mut GulzarBuffer, scale_factor: f32, kern_distance: f64) {
     let buffer_len = buffer.len();
     let mut joblist = buffer.create_joblist();
     for (ix, this_item) in buffer.iter().enumerate() {
@@ -75,7 +74,7 @@ pub fn kern(buffer: &mut GulzarBuffer, scale_factor: f32) {
             let kern_required = determine_kern(
                 &left_paths,
                 other_paths,
-                KERN_DISTANCE * scale_factor,
+                kern_distance as f32 * scale_factor,
                 0.0,
                 scale_factor,
             );

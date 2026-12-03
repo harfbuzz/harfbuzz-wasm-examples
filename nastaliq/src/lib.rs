@@ -7,6 +7,10 @@ mod glyph;
 mod kerning;
 mod spacing;
 
+use fontdrasil::{
+    coords::{CoordConverter, NormalizedCoord, UserCoord},
+    types::Tag,
+};
 // Routines for interfacing with Harfbuzz
 use harfbuzz_wasm::Font;
 // With the Harfbuzz interface, we can choose how we want
@@ -15,6 +19,7 @@ use harfbuzz_wasm::Font;
 use glyph::{GulzarBuffer, GulzarGlyph};
 // Kurbo is a library for doing mathematics on bezier curves.
 use kurbo::{Affine, BezPath, Shape};
+use read_fonts::{FontData, FontRead, tables::fvar::Fvar, types::GlyphId};
 use std::collections::HashMap;
 
 use wasm_bindgen::prelude::*;
@@ -71,66 +76,140 @@ impl From<&str> for Category {
 }
 
 // The anchors of each glyph, read from the font's (non-standard) "ANKR"
-// table: glyph name -> anchor name -> position in font units.
+// table: glyph ID -> anchor name -> position in font units.
+// Anchors are interpolated based on the weight axis (400-700 range).
 #[derive(Debug, Default)]
 struct AnchorTable {
-    glyphs: HashMap<String, HashMap<String, (i32, i32)>>,
+    // Store by glyph ID for fast O(1) lookup during shaping
+    glyphs: HashMap<GlyphId, HashMap<String, (i32, i32)>>,
     categories: HashMap<String, Category>,
 }
 
 impl AnchorTable {
-    // Parses the "ANKR" table, a string with one line per glyph of the form
-    // glyphname category anchor=x,y anchor2=x,y...
-    fn parse(data: &str) -> Self {
+    // Parses the binary ANKR table with weight interpolation.
+    // Format: for each glyph:
+    //   [glyph_id:u16][category:u8][anchor_count:u16]
+    //   For each anchor: [name_len:u8][name:string][x400:i32][y400:i32][x700:i32][y700:i32]
+    // Category encoding: 0=Base, 1=Mark, 2=Other
+    fn parse_binary(data: &[u8], weight: f64, font: &Font) -> Self {
         let mut table = Self::default();
-        for line in data.lines() {
-            let mut parts = line.split_whitespace();
-            let Some(glyph_name) = parts.next() else {
-                continue;
+        let mut offset = 0;
+
+        // Clamp weight to 400-700 range and compute interpolation factor
+        let weight = weight.clamp(400.0, 700.0);
+        let t = (weight - 400.0) / 300.0; // Interpolation factor 0.0 to 1.0
+
+        while offset + 5 <= data.len() {
+            // Read glyph ID, category, and anchor count
+            let glyph_id = GlyphId::from(u16::from_le_bytes([data[offset], data[offset + 1]]));
+            let category_code = data[offset + 2];
+            let anchor_count = u16::from_le_bytes([data[offset + 3], data[offset + 4]]) as usize;
+            offset += 5;
+
+            // Convert category code to enum
+            let category = match category_code {
+                0 => Category::Base,
+                1 => Category::Mark,
+                _ => Category::Other,
             };
-            let Some(category) = parts.next() else {
-                continue;
-            };
+
+            // Get glyph name from font for category lookup
+            let glyph_name = font.get_glyph_name(glyph_id.to_u32());
+            table.categories.insert(glyph_name, category);
+
             let mut glyph_anchors = HashMap::new();
-            for anchor in parts {
-                let mut anchor_parts = anchor.split('=');
-                if let (Some(name), Some(coord)) = (anchor_parts.next(), anchor_parts.next()) {
-                    let mut coord_parts = coord.split(',');
-                    if let (Some(x), Some(y)) = (coord_parts.next(), coord_parts.next())
-                        && let (Ok(x), Ok(y)) = (x.parse::<i32>(), y.parse::<i32>())
-                    {
-                        glyph_anchors.insert(name.to_string(), (x, y));
-                    }
+
+            for _ in 0..anchor_count {
+                if offset >= data.len() {
+                    break;
                 }
+
+                // Read anchor name length and name
+                let name_len = data[offset] as usize;
+                offset += 1;
+
+                if offset + name_len > data.len() {
+                    break;
+                }
+
+                let name = match std::str::from_utf8(&data[offset..offset + name_len]) {
+                    Ok(s) => s.to_string(),
+                    Err(_) => break,
+                };
+                offset += name_len;
+
+                // Read coordinate pairs
+                if offset + 16 > data.len() {
+                    break;
+                }
+
+                let x400 = i32::from_le_bytes([
+                    data[offset],
+                    data[offset + 1],
+                    data[offset + 2],
+                    data[offset + 3],
+                ]);
+                let y400 = i32::from_le_bytes([
+                    data[offset + 4],
+                    data[offset + 5],
+                    data[offset + 6],
+                    data[offset + 7],
+                ]);
+                let x700 = i32::from_le_bytes([
+                    data[offset + 8],
+                    data[offset + 9],
+                    data[offset + 10],
+                    data[offset + 11],
+                ]);
+                let y700 = i32::from_le_bytes([
+                    data[offset + 12],
+                    data[offset + 13],
+                    data[offset + 14],
+                    data[offset + 15],
+                ]);
+                offset += 16;
+
+                // Interpolate: pos = pos400 * (1 - t) + pos700 * t
+                let x = (x400 as f64 * (1.0 - t) + x700 as f64 * t).round() as i32;
+                let y = (y400 as f64 * (1.0 - t) + y700 as f64 * t).round() as i32;
+
+                glyph_anchors.insert(name, (x, y));
             }
-            table
-                .categories
-                .insert(glyph_name.to_string(), category.into());
-            table.glyphs.insert(glyph_name.to_string(), glyph_anchors);
+
+            if !glyph_anchors.is_empty() {
+                table.glyphs.insert(glyph_id, glyph_anchors);
+            }
         }
+
         table
     }
 
-    fn anchor(&self, glyph: &GulzarGlyph, name: &str) -> Option<(i32, i32)> {
-        self.glyphs.get(&glyph.name)?.get(name).copied()
+    fn anchor_by_id(&self, glyph_id: GlyphId, name: &str) -> Option<(i32, i32)> {
+        self.glyphs.get(&glyph_id)?.get(name).copied()
     }
 
     // The point where a glyph joins the glyph which follows it in the word.
-    fn exit(&self, glyph: &GulzarGlyph) -> Option<(i32, i32)> {
-        self.anchor(glyph, "exit")
+    fn exit(&self, _glyph: &GulzarGlyph, glyph_id: GlyphId) -> Option<(i32, i32)> {
+        self.anchor_by_id(glyph_id, "exit")
     }
 
     // The point where a glyph joins the glyph which precedes it in the word.
-    fn entry(&self, glyph: &GulzarGlyph) -> Option<(i32, i32)> {
-        self.anchor(glyph, "entry")
+    fn entry(&self, _glyph: &GulzarGlyph, glyph_id: GlyphId) -> Option<(i32, i32)> {
+        self.anchor_by_id(glyph_id, "entry")
     }
 
     // An anchor which `mark` can use to sit on `host`: one named, say, "top"
     // on the host and "_top" on the mark, which is how the font says the two
     // belong together. Returns the shared name.
-    fn shared_anchor(&self, host: &GulzarGlyph, mark: &GulzarGlyph) -> Option<String> {
-        let host_anchors = self.glyphs.get(&host.name)?;
-        let mark_anchors = self.glyphs.get(&mark.name)?;
+    fn shared_anchor(
+        &self,
+        _host: &GulzarGlyph,
+        host_id: GlyphId,
+        _mark: &GulzarGlyph,
+        mark_id: GlyphId,
+    ) -> Option<String> {
+        let host_anchors = self.glyphs.get(&host_id)?;
+        let mark_anchors = self.glyphs.get(&mark_id)?;
         let mut names: Vec<&str> = mark_anchors
             .keys()
             .filter_map(|name| name.strip_prefix('_'))
@@ -186,26 +265,54 @@ pub fn shape(
     // mark positioning, no kerning or collision mitigations yet.
     let font = Font::from_ref(font_ref);
     font.shape_with(buf_ref, "ot");
+    let face = font.get_face();
+
+    // Get our variable parameters from the font
+    let mut coords = font.get_coords();
+    let mut user_coords: HashMap<Tag, UserCoord> = HashMap::new();
+
+    // Grab the fvar table
+    let fvar_data = face.reference_table("fvar");
+    if let Ok(axes) = Fvar::read(FontData::new(fvar_data.as_slice())).and_then(|fvar| fvar.axes()) {
+        let axes_length = axes.len();
+        // Pad coords to axis length with zeros
+        coords.extend(std::iter::repeat_n(0.0, axes_length - coords.len()));
+        for (axis, coord) in axes.iter().zip(coords.iter()) {
+            let converter = CoordConverter::unmapped(
+                UserCoord::new(axis.min_value().to_f64()),
+                UserCoord::new(axis.default_value().to_f64()),
+                UserCoord::new(axis.max_value().to_f64()),
+            );
+            let norm = NormalizedCoord::new(*coord as f64);
+            user_coords.insert(axis.axis_tag(), norm.convert(&converter));
+        }
+    } else {
+        debug!("Bad fvar table");
+    }
+    debug!(&format!("User coordinates: {:?}", user_coords));
 
     // Find out how big things are.
-    let face = font.get_face();
     let (x_scale, _y_scale) = font.get_scale();
     let upem = face.get_upem();
     let scale_factor: f32 = x_scale as f32 / upem as f32;
     debug!(&format!("Scale factor: {:}", scale_factor));
 
+    // Extract the weight coordinate for anchor interpolation (WGHT axis)
+    let weight = user_coords
+        .get(&Tag::new(b"wght"))
+        .map(|w| w.to_f64())
+        .unwrap_or(400.0);
+    debug!(&format!("Weight coordinate: {:}", weight));
+
     // Now we load the anchor data from the font. Tags are case sensitive:
     // this table really is tagged "ANKR". It can be missing (or empty) in a
     // font which hasn't been given anchors, in which case nothing joins.
     let anchor_data = face.reference_table("ANKR");
-    let anchor_string = if anchor_data.data.is_null() || anchor_data.length == 0 {
-        ""
+    let anchors = if anchor_data.is_empty() {
+        AnchorTable::default()
     } else {
-        let bytes =
-            unsafe { core::slice::from_raw_parts(anchor_data.data, anchor_data.length as usize) };
-        core::str::from_utf8(bytes).unwrap_or_default()
+        AnchorTable::parse_binary(anchor_data.as_slice(), weight, &font)
     };
-    let anchors = AnchorTable::parse(anchor_string);
 
     // Get the Buffer from Harfbuzz and fill in the information
     // we need.
@@ -222,7 +329,11 @@ pub fn shape(
     debug!("\nPerforming mark attachment:\n\n");
     dump_svg!(buffer, &[]);
     debug!("Performing kerning:");
-    kern(&mut buffer, scale_factor);
+    kern(
+        &mut buffer,
+        scale_factor,
+        user_coords[&Tag::new(b"KERN")].to_f64(),
+    );
     // From here on we look for glyphs that collide. One collider does the
     // tests for the whole buffer, and keeps what it works out until a glyph
     // moves.

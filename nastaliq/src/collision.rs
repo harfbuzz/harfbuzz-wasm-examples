@@ -35,7 +35,7 @@ pub enum DotPosition {
 }
 
 // A line segment of an outline, where the glyph was drawn.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct Segment {
     pub x0: f64,
     pub y0: f64,

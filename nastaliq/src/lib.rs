@@ -5,6 +5,12 @@ mod collision;
 mod dist;
 mod glyph;
 mod kerning;
+#[cfg(test)]
+mod bench;
+#[cfg(test)]
+mod pens;
+#[cfg(test)]
+mod profile;
 mod spacing;
 
 use fontdrasil::{

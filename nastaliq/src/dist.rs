@@ -1,6 +1,6 @@
 use kurbo::BezPath;
 
-use crate::collision::Outline;
+use crate::collision::{Outline, Segment};
 
 // This is a Rust port of the Nastaliq kerning algorithm
 // detailed at https://simoncozens.github.io/nastaliq-autokerning/
@@ -12,7 +12,7 @@ use crate::collision::Outline;
 // outline itself. Small next to the distance we are aiming for, and next to the
 // breathing space the outlines already have from being scaled up when they are
 // read from the font.
-const TOLERANCE: f64 = 5.0;
+pub(crate) const TOLERANCE: f64 = 5.0;
 
 pub fn determine_kern(
     left_paths: &[BezPath],
@@ -25,8 +25,25 @@ pub fn determine_kern(
     // moving its segments: the distance has to be measured again after every
     // move, but the curves do not have to be sampled again.
     let left = Outline::of(left_paths, TOLERANCE);
-    let mut right = Outline::of(right_paths, TOLERANCE);
+    let right = Outline::of(right_paths, TOLERANCE);
+    determine_kern_segments(
+        &left.segments,
+        &right.segments,
+        target_distance,
+        scale_factor,
+    )
+}
 
+// The iteration is independent of where the segments came from, so the
+// existing path implementation and the precomputed-profile implementation
+// can share it.
+pub(crate) fn determine_kern_segments(
+    left: &[Segment],
+    right: &[Segment],
+    target_distance: f32,
+    scale_factor: f32,
+) -> f32 {
+    let mut right = right.to_vec();
     let minimum_possible = -1000.0 * scale_factor;
     let target = target_distance as f64;
     let mut kern = 0.0;
@@ -39,7 +56,7 @@ pub fn determine_kern(
     while iterations < 10 && (target - min_distance).abs() > 10.0 {
         // Work out how far they are away at closest point, work out the
         // kern, move the right hand paths and iterate.
-        let Some(md) = least_distance(&left, &right) else {
+        let Some(md) = least_distance_segments(left, &right) else {
             return minimum_possible;
         };
         min_distance = md;
@@ -48,7 +65,7 @@ pub fn determine_kern(
         if kern < minimum_possible as f64 {
             return minimum_possible;
         }
-        for segment in right.segments.iter_mut() {
+        for segment in right.iter_mut() {
             *segment = segment.moved(this_kern, 0.0);
         }
         iterations += 1;
@@ -67,10 +84,10 @@ pub fn determine_kern(
 // to half a segment whenever the closest approach falls between those points -
 // so the kerns it worked out were too small and shapes still bumped into each
 // other.
-fn least_distance(left: &Outline, right: &Outline) -> Option<f64> {
+fn least_distance_segments(left: &[Segment], right: &[Segment]) -> Option<f64> {
     let mut best = f64::INFINITY;
-    for a in &left.segments {
-        for b in &right.segments {
+    for a in left {
+        for b in right {
             if a.box_distance_sq(b) >= best {
                 continue;
             }

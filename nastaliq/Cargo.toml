@@ -14,3 +14,6 @@ harfbuzz-wasm = { path="../harfbuzz-wasm", features=["kurbo"]}
 itertools = "0.10.3"
 read-fonts = "0.47.0"
 fontdrasil = "2.0.0"
+
+[dev-dependencies]
+skrifa = "0.50.0"

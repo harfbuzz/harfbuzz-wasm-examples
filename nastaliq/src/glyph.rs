@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use harfbuzz_wasm::{Buffer, BufferItem, CGlyphInfo, CGlyphPosition, Font};
 use kurbo::{Affine, BezPath, Rect, Shape};
+#[cfg(test)]
+use skrifa::GlyphId;
 
 use crate::{AnchorTable, Category, debug, dump_svg, get_scaled_outline};
 
@@ -210,6 +212,41 @@ impl GulzarGlyph {
         }
         debug_info.push('\n');
         debug!(&debug_info);
+    }
+
+    #[cfg(test)]
+    #[allow(clippy::unwrap_used)]
+    pub fn from_font(
+        font: &skrifa::FontRef,
+        gid: GlyphId,
+        location: Vec<skrifa::setting::VariationSetting>,
+    ) -> Self {
+        use skrifa::MetadataProvider;
+        let glyph = font.outline_glyphs().get(gid).unwrap();
+        let name = font.glyph_names().get(gid).unwrap();
+        let location = font.axes().location(location);
+        let x_advance = font
+            .glyph_metrics(skrifa::prelude::Size::unscaled(), &location)
+            .advance_width(gid)
+            .unwrap_or_default() as i32;
+        let settings =
+            skrifa::outline::DrawSettings::unhinted(skrifa::prelude::Size::unscaled(), &location);
+        let mut pen = crate::pens::BezGlyph::default();
+        glyph.draw(settings, &mut pen).unwrap();
+        Self {
+            codepoint: gid.to_u32(),
+            name: name.to_string(),
+            paths: pen.0,
+            cluster: 0,
+            x_advance,
+            x_total_advance: 0,
+            y_advance: 0,
+            x_offset: 0,
+            y_offset: 0,
+            in_bari_ye: false,
+            advance_padded: false,
+            category: Category::Base,
+        }
     }
 }
 

@@ -47,7 +47,7 @@ pub fn shape(
         debug(&str_buf);
     }
 
-    for mut item in buffer.glyphs.iter_mut() {
+    for item in buffer.glyphs.iter_mut() {
         // Map character to glyph
         item.codepoint = font.get_glyph(item.codepoint, 0);
         // Set advance width

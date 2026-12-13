@@ -1,19 +1,19 @@
 use core::cmp::Ordering;
-use harfbuzz_wasm::debug;
-use kurbo::{Affine, BezPath, ParamCurve, ParamCurveNearest, PathSeg};
+use harfbuzz_wasm::kurbo::{Affine, BezPath, ParamCurve, ParamCurveNearest, PathSeg};
+use harfbuzz_wasm::{debug, kurbo};
 
 pub fn _determine_kern(
     left_paths: &[BezPath],
     right_paths: &[BezPath],
     target_distance: f32,
-    max_tuck: f32,
+    _max_tuck: f32,
     scale_factor: f32,
 ) -> f32 {
-    let mut right_paths: Vec<BezPath> = right_paths.clone().into();
+    let mut right_paths: Vec<BezPath> = right_paths.into();
     // debug(&format!("Left paths were {:?}", left_paths));
     // debug(&format!("Right paths were {:?}", right_paths));
 
-    let mut minimum_possible = -1000.0 * scale_factor;
+    let minimum_possible = -1000.0 * scale_factor;
     // if max_tuck != 0.0 {
     //     let maximum_width = layer_1.width as f32 * max_tuck;
     //     let left_edge = (-layer_2.lsb().expect("Oops")).min(0.0);
@@ -71,9 +71,9 @@ fn min_distance_bezpath(one: &BezPath, other: &BezPath) -> f64 {
     let segs1 = one.segments();
     let mut best_pair: Option<(f64, kurbo::PathSeg, kurbo::PathSeg)> = None;
     for s1 in segs1 {
-        let p1 = vec![s1.eval(0.0), s1.eval(0.5), s1.eval(1.0)];
+        let p1 = [s1.eval(0.0), s1.eval(0.5), s1.eval(1.0)];
         for s2 in other.segments() {
-            let p2 = vec![s2.eval(0.0), s2.eval(0.5), s2.eval(1.0)];
+            let p2 = [s2.eval(0.0), s2.eval(0.5), s2.eval(1.0)];
             let dist = p1
                 .iter()
                 .zip(p2.iter())

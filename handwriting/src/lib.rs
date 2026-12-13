@@ -1,7 +1,7 @@
 #![allow(unstable_name_collisions)]
+use harfbuzz_wasm::kurbo::{Affine, BezPath, ParamCurve, ParamCurveArclen, PathEl, Point};
 use harfbuzz_wasm::{debug, Font, Glyph, GlyphBuffer};
 use itertools::Itertools;
-use kurbo::{Affine, BezPath, ParamCurve, ParamCurveArclen, PathEl, Point};
 
 use wasm_bindgen::prelude::*;
 
@@ -36,6 +36,7 @@ fn dot_sequence(glyphs: Vec<Glyph>, buffer: &mut Vec<Glyph>, font: &Font, dot_sp
                     PathEl::MoveTo(pt) => {
                         start_pt = Some(*pt);
                         // debug(&format!("Start point of seg is {}", pt));
+                        #[allow(clippy::new_instead_of_clear)]
                         if ix != 0 {
                             lines.push(BezPath::from_vec(this_line));
                             this_line = vec![];
@@ -143,17 +144,18 @@ pub fn shape(
 
     let mut dot_width = font.get_glyph_extents(DOT_ID).width as f32 * 1.5 / scale_factor;
 
-    if let Some(dtsp) = font.get_var_coords().get(1) {
-        dot_width += *dtsp as f32 * 50.0 / scale_factor;
+    if let Some(dtsp) = font.get_coords().get(1) {
+        dot_width += *dtsp * 50.0 / scale_factor;
     }
 
     for (ix, item) in old_buffer.iter().enumerate() {
         let item_next = old_buffer
             .get(ix + 1)
             .map(|g| font.get_glyph_name(g.codepoint))
-            .unwrap_or_else(|| "".to_string());
+            .unwrap_or_default();
         let item_name = font.get_glyph_name(item.codepoint);
         debug(&format!("Current: {} next: {}", item_name, item_next));
+        #[allow(clippy::new_instead_of_clear)]
         if item_name.contains('.') || item_next.contains('.') {
             cur_sequence.push(*item);
         } else {

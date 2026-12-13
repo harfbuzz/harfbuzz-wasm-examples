@@ -3,8 +3,8 @@ mod glyph;
 
 use dist::_determine_kern;
 use glyph::GulzarBuffer;
+use harfbuzz_wasm::kurbo::{Affine, BezPath, Shape};
 use harfbuzz_wasm::{debug, Font};
-use kurbo::{Affine, BezPath, Shape};
 use std::collections::BTreeMap;
 
 use wasm_bindgen::prelude::*;
@@ -29,7 +29,7 @@ fn get_scaled_outline(font: &Font, glyph: u32) -> Vec<BezPath> {
 
 fn set_total_advance(buffer: &mut GulzarBuffer) {
     let mut total_advance = 0;
-    for mut item in buffer.glyphs.iter_mut() {
+    for item in buffer.glyphs.iter_mut() {
         // Fill total advances
         item.x_total_advance = total_advance;
         total_advance += item.x_advance;
@@ -37,10 +37,10 @@ fn set_total_advance(buffer: &mut GulzarBuffer) {
 }
 fn prepare_buffer(buffer: &mut GulzarBuffer, font: &Font) {
     let mut cache: BTreeMap<u32, Vec<BezPath>> = BTreeMap::new();
-    for mut item in buffer.glyphs.iter_mut() {
+    for item in buffer.glyphs.iter_mut() {
         item.name = font.get_glyph_name(item.codepoint);
     }
-    for mut item in buffer.glyphs.iter_mut() {
+    for item in buffer.glyphs.iter_mut() {
         item.paths = cache
             .entry(item.codepoint)
             .or_insert_with(|| get_scaled_outline(font, item.codepoint))
@@ -152,8 +152,8 @@ pub fn shape(
             "Vertically shifting between {} and {} by {}",
             start, end, shift
         ));
-        for ix in end..=start {
-            buffer.glyphs[ix].y_offset += shift;
+        for glyph in buffer.glyphs.iter_mut().skip(end).take(start - end + 1) {
+            glyph.y_offset += shift;
         }
     }
     1

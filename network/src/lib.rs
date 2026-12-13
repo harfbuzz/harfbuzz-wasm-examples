@@ -1,4 +1,4 @@
-use harfbuzz_wasm::{debug, Font, Glyph, GlyphBuffer};
+use harfbuzz_wasm::{Font, Glyph, GlyphBuffer};
 use tiny_rng::{Rand, Rng};
 use wasm_bindgen::prelude::*;
 
@@ -25,8 +25,6 @@ pub fn shape(
             .sum::<u32>()
             .into(),
     );
-    let rand1 = rng.rand_u8();
-    let rand2 = rng.rand_u8();
 
     let step = (30.0 * scale_factor) as i32;
     // Get buffer as string

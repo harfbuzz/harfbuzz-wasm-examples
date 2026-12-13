@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Generate the GitHub Pages demo site in demo/ from democonfig.toml.
 
+Each entry may set `size` (px, default 80) for the shaped output.
 Writes demo/index.html and copies the fonts, any images referenced by the
 descriptions, and the harfrust-demo-js library (build it first with
 harfrust-demo-js/build.sh) into demo/. demo/style.css and demo/demo.js are
@@ -98,6 +99,7 @@ def main():
       <section class="demo" id="{key}">
         <h2><a class="anchor" href="#{key}">{title}</a></h2>
         <div class="tester" id="tester-{key}"{direction}
+             style="font-size: {entry.get("size", 80)}px"
              data-text="{html.escape(sample)}" data-family="{family}"></div>
         <div class="description">{render_description(key, entry["description"])}</div>
         <p class="font-link"><a href="fonts/{key}/{html.escape(font.name)}" download>Download font</a></p>

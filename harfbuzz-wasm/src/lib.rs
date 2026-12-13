@@ -25,8 +25,9 @@
 //! ```
 use std::ffi::{c_int, CStr, CString};
 
+// Re-export kurbo so users get the same version as this crate
 #[cfg(feature = "kurbo")]
-use kurbo::BezPath;
+pub use kurbo;
 
 use font_types::F2Dot14;
 
@@ -55,7 +56,7 @@ extern "C" {
     fn face_destroy(face: u32);
 
     fn font_create(face: u32) -> u32;
-    fn font_destroy(font: u32);
+    //fn font_destroy(font: u32);
     fn font_get_face(font: u32) -> u32;
     fn font_get_scale(font: u32, x_scale: *mut i32, y_scale: *mut i32);
     fn font_get_glyph(font: u32, unicode: u32, uvs: u32) -> u32;
@@ -337,7 +338,7 @@ impl Font {
 
     #[cfg(feature = "kurbo")]
     /// Get the outline of a glyph as a vector of bezier paths
-    pub fn get_outline(&self, glyph: u32) -> Vec<BezPath> {
+    pub fn get_outline(&self, glyph: u32) -> Vec<kurbo::BezPath> {
         let mut outline = CGlyphOutline {
             n_points: 0,
             points: std::ptr::null_mut(),
@@ -366,12 +367,12 @@ impl Font {
         let end_pts_of_contours: &[usize] =
             unsafe { host_slice(outline.contours, outline.n_contours) };
         let points: &[CGlyphOutlinePoint] = unsafe { host_slice(outline.points, outline.n_points) };
-        let mut results: Vec<BezPath> = vec![];
+        let mut results: Vec<kurbo::BezPath> = vec![];
         let mut start_pt: usize = 0;
         for end_pt in end_pts_of_contours {
             let this_contour = &points[start_pt..*end_pt];
             start_pt = *end_pt;
-            let mut path = BezPath::new();
+            let mut path = kurbo::BezPath::new();
             let mut ix = 0;
             while ix < this_contour.len() {
                 let point = &this_contour[ix];
@@ -411,13 +412,13 @@ impl Font {
     }
 }
 
-impl Drop for Font {
+/*impl Drop for Font {
     fn drop(&mut self) {
         if self.owned {
             unsafe { font_destroy(self.ptr) }
         }
     }
-}
+}*/
 
 /// An opaque reference to a font face, equivalent to the `hb_face_t` pointer
 /// in Harfbuzz.

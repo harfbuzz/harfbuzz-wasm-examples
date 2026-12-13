@@ -1,11 +1,9 @@
-use harfbuzz_wasm::{Buffer, BufferItem, CGlyphExtents, CGlyphInfo, CGlyphPosition, Font};
-use itertools::Itertools;
-use kurbo::{Affine, BezPath, PathEl, PathSeg, Rect};
+use harfbuzz_wasm::kurbo::{Affine, BezPath};
+use harfbuzz_wasm::{Buffer, BufferItem, CGlyphInfo, CGlyphPosition};
 
 #[derive(Debug)]
 pub struct BubbleGlyph {
     pub codepoint: u32,
-    pub name: String,
     pub bubble_paths: Option<Vec<BezPath>>,
     pub cluster: u32,
     pub x_advance: i32,
@@ -19,7 +17,6 @@ impl BufferItem for BubbleGlyph {
     fn from_c(info: CGlyphInfo, pos: CGlyphPosition) -> Self {
         Self {
             codepoint: info.codepoint,
-            name: "".to_string(),
             bubble_paths: None,
             cluster: info.cluster,
             x_advance: pos.x_advance,

@@ -1,5 +1,5 @@
 use crate::ast::Expr;
-use harfbuzz_wasm::{debug, Buffer, Font, Glyph, GlyphBuffer};
+use harfbuzz_wasm::{debug, Font, Glyph, GlyphBuffer};
 use std::collections::BTreeMap;
 
 use lalrpop_util::lalrpop_mod;
@@ -16,7 +16,7 @@ struct LayoutEngine<'a> {
     scale_factor: f32,
     glyphs: Vec<Glyph>,
     half_map: BTreeMap<u32, u32>,
-    quarter_map: BTreeMap<u32, u32>,
+    // quarter_map: BTreeMap<u32, u32>,
     width: i32,
     height: i32,
     x_offset: i32,
@@ -32,7 +32,7 @@ impl<'a> LayoutEngine<'a> {
             .map(|id| (font.get_glyph_name(id), id))
             .collect();
         let mut half_map: BTreeMap<u32, u32> = BTreeMap::new();
-        let mut quarter_map: BTreeMap<u32, u32> = BTreeMap::new();
+        // let mut quarter_map: BTreeMap<u32, u32> = BTreeMap::new();
         let (x_scale, _y_scale) = font.get_scale();
         let face = font.get_face();
         let upem = face.get_upem();
@@ -43,16 +43,16 @@ impl<'a> LayoutEngine<'a> {
             if let Some(half_id) = names_map.get(&(name.to_owned() + ".half")) {
                 half_map.insert(id, *half_id);
             }
-            if let Some(quarter_id) = names_map.get(&(name.to_owned() + ".quarter")) {
-                quarter_map.insert(id, *quarter_id);
-            }
+            // if let Some(quarter_id) = names_map.get(&(name.to_owned() + ".quarter")) {
+            //     quarter_map.insert(id, *quarter_id);
+            // }
         }
 
         Self {
             font,
             glyphs: vec![],
             half_map,
-            quarter_map,
+            // quarter_map,
             scale_factor,
             width: (ADVANCE * scale_factor) as i32,
             height: (ADVANCE * scale_factor) as i32,

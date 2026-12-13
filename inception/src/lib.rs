@@ -8,9 +8,9 @@
 use ab_glyph_rasterizer::Rasterizer;
 // harfbuzz_wasm provides access to structures related to Harfbuzz
 // shaping.
-use harfbuzz_wasm::{Buffer, CGlyphExtents, Font, Glyph, GlyphBuffer};
+use harfbuzz_wasm::{kurbo, Buffer, CGlyphExtents, Font, Glyph, GlyphBuffer};
 // And kurbo is a library which helps manipulate curve structures.
-use kurbo::{
+use harfbuzz_wasm::kurbo::{
     Affine, BezPath,
     PathSeg::{Cubic, Line, Quad},
 };

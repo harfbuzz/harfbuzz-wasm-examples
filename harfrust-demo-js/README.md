@@ -48,6 +48,11 @@ logged.
 The font is fetched and parsed once per demo and kept in Wasm memory; re-shapes
 are coalesced to one per animation frame.
 
+COLR/CPAL glyphs use the default palette and preserve glyph and layer order,
+including foreground colors and opacity. Solid fills, clips, transforms, and
+source-over compositing are supported. Gradients and other composite modes are
+not yet supported and result in an error rather than an incorrect rendering.
+
 For metadata without a demo, `await getFontAxes(bytes)` accepts a `Uint8Array`
 containing font data and returns an array of
 `{ tag, name, min, default, max }`. Names prefer English, then the first

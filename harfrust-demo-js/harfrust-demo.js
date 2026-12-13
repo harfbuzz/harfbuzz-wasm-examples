@@ -2,6 +2,73 @@ import initWasm, { get_font_axes, WasmFont } from "./harfrust-wasm-pkg/harfrust_
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 let wasmReady;
+let nextClipId = 0;
+
+function svgElement(name, attributes = {}) {
+  const element = document.createElementNS(SVG_NS, name);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  return element;
+}
+
+function renderLayers(layers) {
+  const fragment = document.createDocumentFragment();
+  const defs = svgElement("defs");
+  fragment.append(defs);
+  for (const layer of layers) {
+    if (layer.type === "path") {
+      fragment.append(svgElement("path", { d: layer.d, fill: "currentColor" }));
+      continue;
+    }
+    const root = svgElement("g", { transform: `translate(${layer.x} ${layer.y}) scale(${layer.scale})` });
+    fragment.append(root);
+    let parent = root;
+    let matrix = new DOMMatrix();
+    const stack = [];
+    for (const op of layer.operations) {
+      if (op.type === "pop") {
+        ({ parent, matrix } = stack.pop());
+      } else if (op.type === "transform" || op.type === "clip_path" || op.type === "clip_box") {
+        stack.push({ parent, matrix });
+        const group = svgElement("g");
+        if (op.type === "transform") {
+          group.setAttribute("transform", `matrix(${op.matrix.join(" ")})`);
+          matrix = matrix.multiply(new DOMMatrix(op.matrix));
+        } else {
+          const id = `harfrust-clip-${nextClipId++}`;
+          const clip = svgElement("clipPath", { id, clipPathUnits: "userSpaceOnUse" });
+          clip.append(op.type === "clip_path"
+            ? svgElement("path", { d: op.d })
+            : svgElement("rect", { x: op.x, y: op.y, width: op.width, height: op.height }));
+          defs.append(clip);
+          group.setAttribute("clip-path", `url(#${id})`);
+        }
+        parent.append(group);
+        parent = group;
+      } else if (op.type === "fill_path") {
+        parent.append(svgElement("path", {
+          d: op.d, fill: op.color, "fill-opacity": op.opacity,
+        }));
+      } else if (op.type === "fill") {
+        // Cover the glyph's measured bounds in the current paint coordinate system.
+        const inverse = matrix.inverse();
+        if (!Number.isFinite(inverse.a)) continue;
+        const [x, y, w, h] = layer.bounds;
+        const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]
+          .map(([px, py]) => new DOMPoint(px, py).matrixTransform(inverse));
+        const left = Math.min(...corners.map((p) => p.x));
+        const top = Math.min(...corners.map((p) => p.y));
+        const right = Math.max(...corners.map((p) => p.x));
+        const bottom = Math.max(...corners.map((p) => p.y));
+        parent.append(svgElement("rect", {
+          x: left, y: top, width: right - left, height: bottom - top,
+          fill: op.color, "fill-opacity": op.opacity,
+        }));
+      }
+    }
+  }
+  if (!layers.length) fragment.append(svgElement("path", { d: "", fill: "currentColor" }));
+  return fragment;
+}
 
 function ensureWasm() {
   if (!wasmReady) {
@@ -135,9 +202,6 @@ export async function addWasmDemo(id, cssFontName, sliders = true) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.classList.add("harfrust-demo-svg");
   svg.setAttribute("role", "img");
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("fill", "currentColor");
-  svg.append(path);
   const errorDisplay = document.createElement("div");
   errorDisplay.className = "harfrust-demo-error";
   errorDisplay.setAttribute("role", "alert");
@@ -158,7 +222,7 @@ export async function addWasmDemo(id, cssFontName, sliders = true) {
     svg.setAttribute("width", result.width);
     svg.setAttribute("height", result.height);
     svg.setAttribute("aria-label", input.value);
-    path.setAttribute("d", result.d);
+    svg.replaceChildren(renderLayers(result.layers));
     errorDisplay.textContent = "";
   }
 
@@ -174,7 +238,7 @@ export async function addWasmDemo(id, cssFontName, sliders = true) {
       render();
     } catch (error) {
       pending = false;
-      path.setAttribute("d", "");
+      svg.replaceChildren();
       errorDisplay.textContent = `Could not shape the text: ${error}`;
       console.error("[harfrust-demo]", error);
     }

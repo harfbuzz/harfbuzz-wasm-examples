@@ -2,14 +2,17 @@
 //!
 //! The JavaScript side passes a font binary, some text and variable-axis
 //! positions; this module shapes the text and turns the positioned glyph
-//! outlines into a single SVG path.
+//! outlines and color paint operations into SVG layers.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
+use harfrust::font::glyph::color::{Brush, CompositeMode, PaintSink};
 use harfrust::font::glyph::outline::{DrawMemory, DrawOptions, PathSink};
 use harfrust::font::Variation;
 use harfrust::{shape, Buffer, Direction, Font, GlyphId, ShapeOptions, Shaper, ShaperFont, Tag};
 use serde::Serialize;
+use skrifa::raw::types::{BoundingBox, Matrix};
 use skrifa::MetadataProvider;
 use wasm_bindgen::prelude::*;
 
@@ -84,11 +87,18 @@ impl WasmFont {
         axis_values: &[f32],
         direction: &str,
     ) -> Result<String, JsValue> {
-        render(&self.font, text, font_size, axis_tags, axis_values, direction)
+        render(
+            &self.font,
+            text,
+            font_size,
+            axis_tags,
+            axis_values,
+            direction,
+        )
     }
 }
 
-/// Shapes `text` and returns `{"d": ..., "viewBox": ..., "width": ...,
+/// Shapes `text` and returns `{"layers": ..., "viewBox": ..., "width": ...,
 /// "height": ..., "glyphCount": ...}`.
 ///
 /// `axis_tags` is a sequence of four-byte OpenType axis tags and
@@ -149,6 +159,8 @@ fn render(
     let scale = font_size / f32::from(font.units_per_em());
     let outlines = font.outline_glyphs();
     let mut pen = PathPen::new(scale);
+    let mut layers = Vec::new();
+    let mut color_cache = HashMap::new();
     let mut pen_x = 0.0f32;
     let mut pen_y = 0.0f32;
     let mut glyph_count = 0u32;
@@ -156,10 +168,64 @@ fn render(
     for (info, position) in buffer.glyph_infos().iter().zip(buffer.glyph_positions()) {
         pen.origin_x = pen_x + position.x_offset as f32;
         pen.origin_y = pen_y + position.y_offset as f32;
-        if let Some(outline) = outlines.get(GlyphId::new(info.glyph_id)) {
+        let glyph_id = GlyphId::new(info.glyph_id);
+        if let Some(color) = font.color_glyphs().get(glyph_id) {
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                color_cache.entry(info.glyph_id)
+            {
+                let extents = color.extents().map_err(|error| {
+                    JsValue::from_str(&format!("measuring color glyph failed: {error}"))
+                })?;
+                let mut sink = ColorSink {
+                    font: &font,
+                    operations: Vec::new(),
+                    error: None,
+                };
+                color.paint(&mut sink).map_err(|error| {
+                    JsValue::from_str(&format!("painting color glyph failed: {error}"))
+                })?;
+                if let Some(error) = sink.error {
+                    return Err(JsValue::from_str(&error));
+                }
+                entry.insert((extents, sink.operations));
+            }
+            let (extents, operations) = &color_cache[&info.glyph_id];
+            pen.point(extents.x_bearing, extents.y_bearing);
+            pen.point(
+                extents.x_bearing + extents.width,
+                extents.y_bearing - extents.height,
+            );
+            layers.push(Layer::Color {
+                x: pen.origin_x * scale,
+                y: -pen.origin_y * scale,
+                scale,
+                bounds: [
+                    extents.x_bearing,
+                    -extents.y_bearing,
+                    extents.width,
+                    extents.height,
+                ],
+                operations: operations.clone(),
+            });
+            glyph_count += 1;
+        } else if let Some(outline) = outlines.get(glyph_id) {
+            let mut glyph_pen = PathPen::new(scale);
+            glyph_pen.origin_x = pen.origin_x;
+            glyph_pen.origin_y = pen.origin_y;
             outline
-                .draw(&DrawOptions::default(), DrawMemory::Scratch, &mut pen)
+                .draw(&DrawOptions::default(), DrawMemory::Scratch, &mut glyph_pen)
                 .map_err(|error| JsValue::from_str(&format!("drawing glyph failed: {error}")))?;
+            if let Some((x1, y1, x2, y2)) = glyph_pen.bounds {
+                pen.bounds = Some(match pen.bounds {
+                    Some((a, b, c, d)) => (a.min(x1), b.min(y1), c.max(x2), d.max(y2)),
+                    None => (x1, y1, x2, y2),
+                });
+            }
+            if let Some(Layer::Path { d }) = layers.last_mut() {
+                d.push_str(&glyph_pen.path);
+            } else {
+                layers.push(Layer::Path { d: glyph_pen.path });
+            }
             glyph_count += 1;
         }
         pen_x += position.x_advance as f32;
@@ -179,14 +245,191 @@ fn render(
         None => (0.0, 0.0, (pen_x.abs() * scale).max(1.0), font_size),
     };
 
-    Ok(format!(
-        r#"{{"d":"{}","viewBox":"{:.2} {:.2} {:.2} {:.2}","width":{:.2},"height":{:.2},"glyphCount":{}}}"#,
-        pen.path, min_x, min_y, width, height, width, height, glyph_count
-    ))
+    serde_json::to_string(&serde_json::json!({
+        "layers": layers,
+        "viewBox": format!("{min_x:.2} {min_y:.2} {width:.2} {height:.2}"),
+        "width": width,
+        "height": height,
+        "glyphCount": glyph_count
+    }))
+    .map_err(|error| JsValue::from_str(&error.to_string()))
 }
 
 fn empty_result() -> String {
-    r#"{"d":"","viewBox":"0 0 1 1","width":1.0,"height":1.0,"glyphCount":0}"#.to_string()
+    r#"{"layers":[],"viewBox":"0 0 1 1","width":1.0,"height":1.0,"glyphCount":0}"#.to_string()
+}
+
+#[derive(Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum Layer {
+    Path {
+        d: String,
+    },
+    Color {
+        x: f32,
+        y: f32,
+        scale: f32,
+        bounds: [f32; 4],
+        operations: Vec<PaintOperation>,
+    },
+}
+
+#[derive(Clone, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum PaintOperation {
+    Transform {
+        matrix: [f32; 6],
+    },
+    ClipPath {
+        d: String,
+    },
+    ClipBox {
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+    },
+    Pop,
+    Fill {
+        color: String,
+        opacity: f32,
+    },
+    FillPath {
+        d: String,
+        color: String,
+        opacity: f32,
+    },
+}
+
+struct ColorSink<'a> {
+    font: &'a Font,
+    operations: Vec<PaintOperation>,
+    error: Option<String>,
+}
+
+impl ColorSink<'_> {
+    fn solid(&mut self, palette_index: u16, alpha: f32) -> Option<(String, f32)> {
+        if palette_index == 0xffff {
+            Some(("currentColor".to_string(), alpha))
+        } else if let Some(color) = self
+            .font
+            .palettes()
+            .get(0)
+            .and_then(|p| p.colors().get(palette_index as usize))
+            .copied()
+        {
+            Some((
+                format!("#{:02x}{:02x}{:02x}", color.red, color.green, color.blue),
+                alpha * f32::from(color.alpha) / 255.0,
+            ))
+        } else {
+            self.error = Some(format!("invalid color palette index {palette_index}"));
+            None
+        }
+    }
+}
+
+impl PaintSink for ColorSink<'_> {
+    fn push_transform(&mut self, matrix: Matrix<f32>) {
+        self.operations.push(PaintOperation::Transform {
+            matrix: [
+                matrix.xx, -matrix.yx, -matrix.xy, matrix.yy, matrix.dx, -matrix.dy,
+            ],
+        });
+    }
+
+    fn pop_transform(&mut self) {
+        self.operations.push(PaintOperation::Pop);
+    }
+
+    fn push_clip_glyph(&mut self, glyph: GlyphId) {
+        let mut pen = PathPen::new(1.0);
+        if let Some(outline) = self.font.outline_glyphs().get(glyph) {
+            if let Err(error) = outline.draw(&DrawOptions::default(), DrawMemory::Scratch, &mut pen)
+            {
+                self.error = Some(format!("drawing color clip failed: {error}"));
+            }
+        } else {
+            self.error = Some(format!("color clip glyph {glyph:?} has no outline"));
+        }
+        self.operations
+            .push(PaintOperation::ClipPath { d: pen.path });
+    }
+
+    fn push_clip_box(&mut self, rect: BoundingBox<f32>) {
+        self.operations.push(PaintOperation::ClipBox {
+            x: rect.x_min,
+            y: -rect.y_max,
+            width: rect.x_max - rect.x_min,
+            height: rect.y_max - rect.y_min,
+        });
+    }
+
+    fn pop_clip(&mut self) {
+        self.operations.push(PaintOperation::Pop);
+    }
+
+    fn fill(&mut self, brush: Brush<'_>) {
+        match brush {
+            Brush::Solid {
+                palette_index,
+                alpha,
+            } => {
+                if let Some((color, opacity)) = self.solid(palette_index, alpha) {
+                    self.operations
+                        .push(PaintOperation::Fill { color, opacity });
+                }
+            }
+            _ => self.error = Some("COLR gradients are not yet supported".to_string()),
+        }
+    }
+
+    fn fill_glyph(&mut self, glyph: GlyphId, transform: Option<Matrix<f32>>, brush: Brush<'_>) {
+        if let (
+            None,
+            Brush::Solid {
+                palette_index,
+                alpha,
+            },
+        ) = (transform, &brush)
+        {
+            let mut pen = PathPen::new(1.0);
+            if let Some(outline) = self.font.outline_glyphs().get(glyph) {
+                if let Err(error) =
+                    outline.draw(&DrawOptions::default(), DrawMemory::Scratch, &mut pen)
+                {
+                    self.error = Some(format!("drawing color glyph failed: {error}"));
+                    return;
+                }
+            } else {
+                self.error = Some(format!("color glyph {glyph:?} has no outline"));
+                return;
+            }
+            if let Some((color, opacity)) = self.solid(*palette_index, *alpha) {
+                self.operations.push(PaintOperation::FillPath {
+                    d: pen.path,
+                    color,
+                    opacity,
+                });
+            }
+        } else {
+            self.push_clip_glyph(glyph);
+            if let Some(transform) = transform {
+                self.push_transform(transform);
+            }
+            self.fill(brush);
+            if transform.is_some() {
+                self.pop_transform();
+            }
+            self.pop_clip();
+        }
+    }
+
+    fn push_layer(&mut self, mode: CompositeMode) {
+        if mode != CompositeMode::SrcOver {
+            self.error = Some(format!("COLR composite mode {mode:?} is not yet supported"));
+        }
+    }
 }
 
 fn parse_direction(value: &str) -> Option<Direction> {
@@ -270,7 +513,10 @@ mod tests {
 
     #[test]
     fn reads_variable_axis_metadata() {
-        let axes = font_axes(include_bytes!("../../NotoNastaliqUrdu[wght].ttf")).unwrap();
+        let axes = font_axes(include_bytes!(
+            "../../../base-fonts/NotoNastaliqUrdu-VF.ttf"
+        ))
+        .unwrap();
         let weight = axes.iter().find(|axis| axis.tag == "wght").unwrap();
         assert_eq!(weight.name, "Weight");
         assert_eq!(
@@ -286,8 +532,80 @@ mod tests {
 
     #[test]
     fn static_font_has_no_axes() {
-        let font =
-            include_bytes!("../../../harfrust/tests/fonts/in-house/NotoNastaliqUrdu-Regular.ttf");
+        let font = include_bytes!("../../../base-fonts/OpenSans-Regular.ttf");
         assert!(font_axes(font).unwrap().is_empty());
+    }
+
+    #[test]
+    fn paints_shadow_layers_in_palette_order() {
+        let bytes = include_bytes!("../../../shadow/DrShadow-Wasm.ttf");
+        let font = Font::new(bytes.to_vec(), 0).unwrap();
+        let glyph_id = skrifa::FontRef::new(bytes)
+            .unwrap()
+            .charmap()
+            .map('A')
+            .unwrap();
+        let glyph = font.color_glyphs().get(glyph_id).unwrap();
+        let mut sink = ColorSink {
+            font: &font,
+            operations: Vec::new(),
+            error: None,
+        };
+        glyph.paint(&mut sink).unwrap();
+        assert!(sink.error.is_none());
+        let colors: Vec<&str> = sink
+            .operations
+            .iter()
+            .map(|op| match op {
+                PaintOperation::FillPath { color, d, .. } => {
+                    assert!(!d.is_empty());
+                    color.as_str()
+                }
+                _ => panic!("expected solid color path"),
+            })
+            .collect();
+        assert_eq!(colors, ["#f1eb29"]);
+        let shadow = font.color_glyphs().get(GlyphId::new(30)).unwrap();
+        let mut shadow_sink = ColorSink {
+            font: &font,
+            operations: Vec::new(),
+            error: None,
+        };
+        shadow.paint(&mut shadow_sink).unwrap();
+        assert!(
+            matches!(&shadow_sink.operations[..], [PaintOperation::FillPath { color, .. }] if color == "#274c00")
+        );
+    }
+
+    #[test]
+    fn preserves_color_transforms_and_reports_unsupported_compositing() {
+        let bytes = include_bytes!("../../../shadow/DrShadow-Wasm.ttf");
+        let font = Font::new(bytes.to_vec(), 0).unwrap();
+        let mut sink = ColorSink {
+            font: &font,
+            operations: Vec::new(),
+            error: None,
+        };
+        sink.push_transform(Matrix::from_elements([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]));
+        sink.push_clip_box(BoundingBox {
+            x_min: 1.0,
+            y_min: 2.0,
+            x_max: 5.0,
+            y_max: 8.0,
+        });
+        sink.fill(Brush::Solid {
+            palette_index: 0xffff,
+            alpha: 0.5,
+        });
+        sink.pop_clip();
+        sink.pop_transform();
+        assert!(matches!(&sink.operations[..], [
+            PaintOperation::Transform { matrix },
+            PaintOperation::ClipBox { x: 1.0, y: -8.0, width: 4.0, height: 6.0 },
+            PaintOperation::Fill { color, opacity: 0.5 },
+            PaintOperation::Pop, PaintOperation::Pop,
+        ] if *matrix == [1.0, -2.0, -3.0, 4.0, 5.0, -6.0] && color == "currentColor"));
+        sink.push_layer(CompositeMode::Multiply);
+        assert!(sink.error.unwrap().contains("Multiply"));
     }
 }

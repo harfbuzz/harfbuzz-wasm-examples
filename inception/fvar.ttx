@@ -18,7 +18,7 @@
       <AxisTag>opsz</AxisTag>
       <Flags>0x0</Flags>
       <MinValue>9.0</MinValue>
-      <DefaultValue>200.0</DefaultValue>
+      <DefaultValue>100.0</DefaultValue>
       <MaxValue>200.0</MaxValue>
       <AxisNameID>257</AxisNameID>
     </Axis>

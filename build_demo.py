@@ -111,7 +111,7 @@ def main():
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Harfbuzz WASM Shaper Demonstrations</title>
+    <title>HarfBuzz WASM Shaper Demonstrations</title>
     <link rel="stylesheet" href="style.css" />
     <style>
       {"\n      ".join(faces)}

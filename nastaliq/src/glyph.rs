@@ -263,7 +263,13 @@ impl GulzarBuffer {
     // their paths, and the running total advance, so this routine
     // just gets that information ready in the buffer to help us
     // for later.
-    pub fn new(buffer_ref: u32, font: &Font, anchors: &AnchorTable, scale: f32) -> Self {
+    pub fn new(
+        buffer_ref: u32,
+        font: &Font,
+        anchors: &AnchorTable,
+        scale: f32,
+        outline_scale: f64,
+    ) -> Self {
         let buf = Buffer::<GulzarGlyph>::from_ref(buffer_ref);
         let mut slf = GulzarBuffer { buf, scale };
         let mut cache: BTreeMap<u32, Vec<BezPath>> = BTreeMap::new();
@@ -273,7 +279,7 @@ impl GulzarBuffer {
         for item in slf.iter_mut() {
             item.paths = cache
                 .entry(item.codepoint)
-                .or_insert_with(|| get_scaled_outline(font, item.codepoint))
+                .or_insert_with(|| get_scaled_outline(font, item.codepoint, outline_scale))
                 .clone(); // This clone is bad code, I know.
             item.category = *anchors
                 .categories

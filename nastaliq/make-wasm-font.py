@@ -106,40 +106,31 @@ def add_table(ttf, tag, data):
 # separated horizontally, so they are a much smaller input to the kerning
 # distance loop than the full outline.
 #
-# The profiles are built at the light and bold masters (wght 400 and 700) and
-# resampled to the same number of points so they can be interpolated
-# point-by-point, in the same way as the ANKR table.
+# The profiles are built once, at the font's default instance only. Interpolating
+# profiles between masters proved unreliable because the closest feature can
+# move nonlinearly; the shaper uses this table only when the current weight is
+# the default, and falls back to the live outlines otherwise.
 #
 # Binary format (little endian):
-#   [magic:4 = "PRF1"][glyph_count:u16]
+#   [magic:4 = "PRD1"][glyph_count:u16]
 #   For each glyph, sorted by glyph id:
-#     [glyph_id:u16][left_count:u16][right_count:u16]
-#     left points:  [x400:i16][y400:i16][x700:i16][y700:i16] * left_count
-#     right points: [x400:i16][y400:i16][x700:i16][y700:i16] * right_count
+#     [glyph_id:u16][left_count:u16][right_count:u16][cx:i16][cy:i16]
+#     left points:  [x:i16][y:i16] * left_count
+#     right points: [x:i16][y:i16] * right_count
 #
-# Points are in font units and ordered along the profile. A side with fewer
-# than two points is stored with count 0; the shaper should fall back to the
-# outline for that side.
-#
-# NOTE: profiles are built at the two wght masters and resampled to a fixed
-# topology so they can be interpolated point-by-point. Validation showed that
-# this is accurate at 400 and 700 but not reliable for every glyph at
-# intermediate weights: the closest feature can move nonlinearly, and a
-# blended profile can end up tighter than either master. Treat intermediate
-# PRFL values as experimental until the variation strategy is settled; the
-# robust alternative is to compute the profile from the actual instance and
-# cache it in the shaper.
+# Points are unscaled font units, ordered along the profile. (cx, cy) is the
+# outline's bounding-box centre, which the shaper needs to apply OUTLINE_SCALE
+# in exactly the same way as get_scaled_outline. A side with fewer than two
+# points is stored with count 0; the shaper falls back to the outline.
 
 PROFILE_FLATTEN_TOLERANCE = 5.0
 PROFILE_SAMPLE_STEP = 2.0
 PROFILE_SIMPLIFY_TOLERANCE = 1.5
-PROFILE_MIN_POINTS = 6
-PROFILE_MAX_POINTS = 32
 
-PRFL_MAGIC = b"PRF1"
+PRFL_MAGIC = b"PRD1"
 PRFL_HEADER = struct.Struct("<4sH")
-PRFL_GLYPH_HEADER = struct.Struct("<HHH")
-PRFL_POINT = struct.Struct("<hhhh")
+PRFL_GLYPH_HEADER = struct.Struct("<HHHhh")
+PRFL_POINT = struct.Struct("<hh")
 
 
 def glyph_paths(glyph_set, name):
@@ -242,40 +233,18 @@ def simplify_profile(points, tolerance=PROFILE_SIMPLIFY_TOLERANCE):
     return points[keep]
 
 
-def resample_profile(points, count):
-    """Resample a (y, x) polyline to a fixed number of points by arc length."""
-    if len(points) == 0 or count <= 0:
-        return np.empty((0, 2))
-    if len(points) == 1:
-        return np.repeat(points, count, axis=0)
-    p = points[:, [1, 0]]
-    lengths = np.hypot(np.diff(p[:, 0]), np.diff(p[:, 1]))
-    cumulative = np.concatenate([[0.0], np.cumsum(lengths)])
-    total = cumulative[-1]
-    if total == 0:
-        return np.repeat(points[:1], count, axis=0)
-    targets = np.linspace(0.0, total, count)
-    x = np.interp(targets, cumulative, p[:, 0])
-    y = np.interp(targets, cumulative, p[:, 1])
-    return np.column_stack([y, x])
-
-
 def profile_polyline(paths, side):
     segments = outline_segments(paths, PROFILE_FLATTEN_TOLERANCE)
     return simplify_profile(silhouette_points(segments, side))
 
 
 def build_profile_table(font):
-    """Build left/right profiles at the wght axis extremes for every glyph."""
+    """Build left/right profiles at the font's default instance."""
     axes = {axis.axisTag: axis for axis in font["fvar"].axes}
     if "wght" not in axes:
         raise ValueError("PRFL needs a wght axis")
-    light = float(axes["wght"].minValue)
-    bold = float(axes["wght"].maxValue)
-    glyph_sets = {
-        light: font.getGlyphSet(location={"wght": light}),
-        bold: font.getGlyphSet(location={"wght": bold}),
-    }
+    default_weight = float(axes["wght"].defaultValue)
+    glyph_set = font.getGlyphSet(location={"wght": default_weight})
     order = font.getGlyphOrder()
     profiles = {}
     skipped = 0
@@ -283,38 +252,34 @@ def build_profile_table(font):
         if glyph_id % 200 == 0:
             print(f"  PRFL: glyph {glyph_id}/{len(order)}", flush=True)
         try:
-            paths_light = glyph_paths(glyph_sets[light], name)
-            paths_bold = glyph_paths(glyph_sets[bold], name)
+            paths = glyph_paths(glyph_set, name)
         except Exception:
             skipped += 1
             continue
-        if not paths_light and not paths_bold:
+        if not paths:
             skipped += 1
             continue
         try:
-            left_light = profile_polyline(paths_light, "left")
-            left_bold = profile_polyline(paths_bold, "left")
-            right_light = profile_polyline(paths_light, "right")
-            right_bold = profile_polyline(paths_bold, "right")
+            left = profile_polyline(paths, "left")
+            right = profile_polyline(paths, "right")
         except Exception:
             skipped += 1
             continue
-
-        left_count = max(len(left_light), len(left_bold))
-        right_count = max(len(right_light), len(right_bold))
-        if left_count < 2 and right_count < 2:
+        if len(left) < 2 and len(right) < 2:
             skipped += 1
             continue
-        if left_count:
-            left_count = min(PROFILE_MAX_POINTS, max(PROFILE_MIN_POINTS, left_count))
-        if right_count:
-            right_count = min(PROFILE_MAX_POINTS, max(PROFILE_MIN_POINTS, right_count))
-
+        bounds = None
+        for path in paths:
+            box = path.bounding_box()
+            bounds = box if bounds is None else bounds.union(box)
+        if bounds is None:
+            skipped += 1
+            continue
+        centre = bounds.center()
         profiles[glyph_id] = {
-            "left_light": resample_profile(left_light, left_count),
-            "left_bold": resample_profile(left_bold, left_count),
-            "right_light": resample_profile(right_light, right_count),
-            "right_bold": resample_profile(right_bold, right_count),
+            "left": left,
+            "right": right,
+            "centre": (float(centre.x), float(centre.y)),
         }
     return profiles, skipped
 
@@ -324,26 +289,22 @@ def encode_profile_table(profiles):
     encoded = 0
     for glyph_id in sorted(profiles):
         profile = profiles[glyph_id]
-        left_light = profile["left_light"]
-        left_bold = profile["left_bold"]
-        right_light = profile["right_light"]
-        right_bold = profile["right_bold"]
-        left_count = len(left_light)
-        right_count = len(right_light)
-        if left_count != len(left_bold) or right_count != len(right_bold):
-            raise ValueError(f"glyph {glyph_id}: profile counts differ between masters")
+        left = profile["left"]
+        right = profile["right"]
+        left_count = len(left)
+        right_count = len(right)
         if left_count == 0 and right_count == 0:
             continue
-        entries += PRFL_GLYPH_HEADER.pack(glyph_id, left_count, right_count)
-        for points in ((left_light, left_bold), (right_light, right_bold)):
-            light, bold = points
-            for (y400, x400), (y700, x700) in zip(light, bold):
-                packed = (
-                    int(round(x400)),
-                    int(round(y400)),
-                    int(round(x700)),
-                    int(round(y700)),
+        cx, cy = (int(round(v)) for v in profile["centre"])
+        for value in (cx, cy):
+            if not -32768 <= value <= 32767:
+                raise ValueError(
+                    f"glyph {glyph_id}: profile centre {value} does not fit in i16"
                 )
+        entries += PRFL_GLYPH_HEADER.pack(glyph_id, left_count, right_count, cx, cy)
+        for points in (left, right):
+            for y, x in points:
+                packed = (int(round(x)), int(round(y)))
                 for value in packed:
                     if not -32768 <= value <= 32767:
                         raise ValueError(
@@ -361,19 +322,18 @@ def decode_profile_table(data):
     offset = PRFL_HEADER.size
     profiles = {}
     for _ in range(count):
-        glyph_id, left_count, right_count = PRFL_GLYPH_HEADER.unpack_from(data, offset)
+        glyph_id, left_count, right_count, cx, cy = PRFL_GLYPH_HEADER.unpack_from(
+            data, offset
+        )
         offset += PRFL_GLYPH_HEADER.size
-        decoded = {}
+        decoded = {"centre": (cx, cy)}
         for side, point_count in (("left", left_count), ("right", right_count)):
-            light = np.empty((point_count, 2))
-            bold = np.empty((point_count, 2))
+            points = np.empty((point_count, 2))
             for i in range(point_count):
-                x400, y400, x700, y700 = PRFL_POINT.unpack_from(data, offset)
+                x, y = PRFL_POINT.unpack_from(data, offset)
                 offset += PRFL_POINT.size
-                light[i] = (y400, x400)
-                bold[i] = (y700, x700)
-            decoded[f"{side}_light"] = light
-            decoded[f"{side}_bold"] = bold
+                points[i] = (y, x)
+            decoded[side] = points
         profiles[glyph_id] = decoded
     if offset != len(data):
         raise ValueError(f"PRFL table has {len(data) - offset} trailing bytes")
@@ -385,11 +345,14 @@ def validate_profile_table(source, decoded):
         raise ValueError("PRFL round-trip changed the glyph set")
     for glyph_id, profile in source.items():
         target = decoded[glyph_id]
-        for key in ("left_light", "left_bold", "right_light", "right_bold"):
-            expected = np.rint(profile[key]).astype(np.int16)
-            if not np.array_equal(target[key].astype(np.int16), expected):
+        expected_centre = tuple(int(round(v)) for v in profile["centre"])
+        if expected_centre != target["centre"]:
+            raise ValueError(f"PRFL round-trip mismatch for glyph {glyph_id} (centre)")
+        for side in ("left", "right"):
+            expected = np.rint(profile[side]).astype(np.int16)
+            if not np.array_equal(target[side].astype(np.int16), expected):
                 raise ValueError(
-                    f"PRFL round-trip mismatch for glyph {glyph_id} ({key})"
+                    f"PRFL round-trip mismatch for glyph {glyph_id} ({side})"
                 )
 
 
@@ -431,8 +394,7 @@ prfl_data = encode_profile_table(prfl_profiles)
 prfl_decoded = decode_profile_table(prfl_data)
 validate_profile_table(prfl_profiles, prfl_decoded)
 prfl_points = sum(
-    len(profile["left_light"]) + len(profile["right_light"])
-    for profile in prfl_profiles.values()
+    len(profile["left"]) + len(profile["right"]) for profile in prfl_profiles.values()
 )
 print(
     f"PRFL: {len(prfl_profiles)} glyphs, {prfl_points} points, "
@@ -444,9 +406,10 @@ add_table(base_ttf, "PRFL", prfl_data)
 add_axes(
     base_ttf,
     [
-        "OUTS:1.0:1.2:1.6:Outline Scale",
-        "KERN:40.0:70.0:300.0:Cluster kerning distance",
-        "DOTD:40.0:70.0:100.0:Dot avoidance jump delta",
+        "OUTS:100.0:110:140:Outline scale",
+        "KERN:30.0:70.0:160.0:Cluster kerning distance",
+        "DOTD:10.0:40.0:60.0:Dot avoidance delta",
+        "SPAC:200.0:300.0:400.0:Interword space",
     ],
 )
 base_ttf.save("NotoNastaliqUrdu-VF-with-ankr.ttf")

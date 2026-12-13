@@ -3,16 +3,6 @@ use kurbo::{BezPath, PathEl, Point, flatten};
 
 use crate::glyph::{GulzarBuffer, GulzarGlyph};
 
-const DOT_AVOIDANCE_DELTA: f32 = 50.0; // How much to move a colliding dot. Affects rendering speed.
-
-// Two glyphs collide when their outlines come within this many font units of
-// each other. The outlines are scaled up a little when they are read from the
-// font (see get_scaled_outline), which gives them some of this breathing space
-// already; this adds the rest, and unlike the scaling it is the same however
-// big the glyphs are. Without it a dot can come to rest a hair's breadth from a
-// stroke, because the two outlines only just fail to cross.
-const MARGIN: f64 = 50.0;
-
 // How far the line segments that stand in for an outline may be from the
 // outline itself, in the same units. A fraction of the margin, so that what the
 // test measures is the outline and not the approximation to it.
@@ -232,10 +222,10 @@ pub struct Collider {
 }
 
 impl Collider {
-    pub fn new(glyphs: &[GulzarGlyph], scale: f32) -> Self {
+    pub fn new(glyphs: &[GulzarGlyph], scale: f32, margin: f64) -> Self {
         let scale = scale as f64;
         Collider {
-            margin: MARGIN * scale,
+            margin: margin * scale,
             tolerance: TOLERANCE * scale,
             outlines: glyphs.iter().map(|_| None).collect(),
             bounds: glyphs.iter().map(|_| None).collect(),
@@ -345,6 +335,7 @@ pub fn avoid_dots(
     collider: &mut Collider,
     scale_factor: f32,
     which: DotPosition,
+    dot_delta: f32,
 ) {
     let buffer_len = buffer.len();
     let (dotfilter, adjustment): (fn(&GulzarGlyph) -> bool, i32) = match which {
@@ -389,7 +380,7 @@ pub fn avoid_dots(
         let Some(to_move) = to_move else {
             break;
         };
-        let step = (DOT_AVOIDANCE_DELTA * scale_factor) as i32;
+        let step = (dot_delta * scale_factor) as i32;
         if let Some(glyph) = buffer.get_mut(to_move) {
             glyph.y_offset += adjustment * step;
         }

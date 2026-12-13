@@ -1,0 +1,58 @@
+{
+glyphname = uni0765;
+layers = (
+{
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+shapes = (
+{
+ref = "meem-ar.isol";
+},
+{
+pos = (522,0);
+ref = "dotabove-ar";
+}
+);
+width = 660;
+},
+{
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+shapes = (
+{
+ref = "meem-ar.isol";
+},
+{
+pos = (579,0);
+ref = "dotabove-ar";
+}
+);
+width = 697;
+},
+{
+layerId = m003;
+shapes = (
+{
+ref = "meem-ar.isol";
+},
+{
+pos = (522,0);
+ref = "dotabove-ar";
+}
+);
+width = 660;
+},
+{
+layerId = m004;
+shapes = (
+{
+ref = "meem-ar.isol";
+},
+{
+pos = (579,0);
+ref = "dotabove-ar";
+}
+);
+width = 697;
+}
+);
+unicode = 1893;
+}

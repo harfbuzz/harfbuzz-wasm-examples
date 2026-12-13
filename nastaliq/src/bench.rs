@@ -3,16 +3,20 @@ use std::{
     time::{Duration, Instant},
 };
 
+use kurbo::{Affine, BezPath, Shape};
+use read_fonts::{TableProvider, types::Tag};
 use skrifa::{FontRef, GlyphId};
 
 use crate::{
+    OUTLINE_SCALE,
     collision::Outline,
-    dist::{TOLERANCE, determine_kern, determine_kern_segments},
+    dist::{TOLERANCE, determine_kern, determine_kern_segments, determine_kern_segments_multi},
     glyph::GulzarGlyph,
-    profile::{Profile, Side},
+    profile::{Profile, ProfileTable, Side},
 };
 
 const FONT_BYTES: &[u8] = include_bytes!("../NotoNastaliq-Wasm.ttf");
+const PROFILE_FONT_BYTES: &[u8] = include_bytes!("../NotoNastaliqUrdu-VF-with-ankr.ttf");
 const TARGET: f32 = 70.0;
 const SCALE: f32 = 1.0;
 const ITERATIONS: usize = 10_000;
@@ -49,6 +53,28 @@ fn measure(mut f: impl FnMut() -> f32) -> (Duration, f32) {
 
 fn us_per_iter(duration: Duration) -> f64 {
     duration.as_secs_f64() * 1e6 / ITERATIONS as f64
+}
+
+fn scaled_paths(paths: &[BezPath], dx: f64, dy: f64) -> Vec<BezPath> {
+    let mut paths = paths.to_vec();
+    let bounds = paths
+        .iter()
+        .map(|path| path.bounding_box())
+        .reduce(|a, b| a.union(b));
+    if let Some(bounds) = bounds {
+        let centre = bounds.center();
+        let scale = Affine::translate(centre.to_vec2())
+            * Affine::scale(OUTLINE_SCALE)
+            * Affine::translate(-centre.to_vec2());
+        for path in &mut paths {
+            path.apply_affine(scale);
+        }
+    }
+    let translate = Affine::translate((dx, dy));
+    for path in &mut paths {
+        path.apply_affine(translate);
+    }
+    paths
 }
 
 #[test]
@@ -193,5 +219,207 @@ fn bench_kern_paths_vs_profiles() {
         "precomputed profiles were not faster than paths: {:?} vs {:?}",
         profiles_time,
         paths_time
+    );
+}
+
+#[test]
+fn table_profiles_match_paths_at_default_weight() {
+    let font =
+        FontRef::new(PROFILE_FONT_BYTES).expect("NotoNastaliqUrdu-VF-with-ankr.ttf should parse");
+    let Some(data) = font.data_for_tag(Tag::new(b"PRFL")) else {
+        eprintln!("No PRFL table in the generated font; run make-wasm-font.py first");
+        return;
+    };
+    let table = ProfileTable::parse_binary(data.as_bytes());
+    let left = GulzarGlyph::from_font(&font, GlyphId::new(15), Vec::new());
+    let mut right = GulzarGlyph::from_font(&font, GlyphId::new(101), Vec::new());
+    right.x_total_advance = left.x_advance;
+
+    let left_profiles = table.get(left.codepoint).expect("left profile in PRFL");
+    let right_profiles = table.get(right.codepoint).expect("right profile in PRFL");
+    let left_profile = &left_profiles.right;
+    let right_profile = right_profiles
+        .left
+        .translated(right.x_total_advance as f64, 0.0);
+
+    let left_paths = scaled_paths(&left.paths, 0.0, 0.0);
+    let right_paths = scaled_paths(&right.paths, right.x_total_advance as f64, 0.0);
+    let paths_kern = determine_kern(&left_paths, &right_paths, TARGET, 0.0, SCALE);
+    let table_kern = determine_kern_segments(
+        &left_profile.segments,
+        &right_profile.segments,
+        TARGET,
+        SCALE,
+    );
+
+    println!(
+        "PRFL table test: {} / {} edges, paths kern {:.2}, table kern {:.2}, diff {:+.2}",
+        left_profile.segments.len(),
+        right_profile.segments.len(),
+        paths_kern,
+        table_kern,
+        table_kern - paths_kern
+    );
+
+    assert!(
+        (table_kern - paths_kern).abs() < 5.0,
+        "PRFL table kern diverged from paths: {table_kern} vs {paths_kern}"
+    );
+}
+
+#[test]
+fn bench_table_profiles_with_context() {
+    let font =
+        FontRef::new(PROFILE_FONT_BYTES).expect("NotoNastaliqUrdu-VF-with-ankr.ttf should parse");
+    let Some(data) = font.data_for_tag(Tag::new(b"PRFL")) else {
+        eprintln!("No PRFL table in the generated font; run make-wasm-font.py first");
+        return;
+    };
+    let table = ProfileTable::parse_binary(data.as_bytes());
+
+    // Two glyphs of left context, the left glyph, and the right glyph.
+    let context2 = GulzarGlyph::from_font(&font, GlyphId::new(1), Vec::new());
+    let context1 = GulzarGlyph::from_font(&font, GlyphId::new(3), Vec::new());
+    let left = GulzarGlyph::from_font(&font, GlyphId::new(15), Vec::new());
+    let mut right = GulzarGlyph::from_font(&font, GlyphId::new(101), Vec::new());
+
+    let x2 = 0.0;
+    let x1 = context2.x_advance as f64;
+    let x0 = x1 + context1.x_advance as f64;
+    right.x_total_advance = x0 as i32 + left.x_advance;
+
+    let mut left_paths = scaled_paths(&context2.paths, x2, 0.0);
+    left_paths.extend(scaled_paths(&context1.paths, x1, 0.0));
+    left_paths.extend(scaled_paths(&left.paths, x0, 0.0));
+    let right_paths = scaled_paths(&right.paths, right.x_total_advance as f64, 0.0);
+
+    let (paths_time, paths_kern) = measure(|| {
+        determine_kern(
+            black_box(&left_paths),
+            black_box(&right_paths),
+            TARGET,
+            0.0,
+            SCALE,
+        )
+    });
+
+    let p2 = table
+        .get(context2.codepoint)
+        .expect("context2 profile")
+        .right
+        .translated(x2, 0.0);
+    let p1 = table
+        .get(context1.codepoint)
+        .expect("context1 profile")
+        .right
+        .translated(x1, 0.0);
+    let p0 = table
+        .get(left.codepoint)
+        .expect("left profile")
+        .right
+        .translated(x0, 0.0);
+    let right_profile = table
+        .get(right.codepoint)
+        .expect("right profile")
+        .left
+        .translated(right.x_total_advance as f64, 0.0);
+    let parts = [&p2, &p1, &p0];
+
+    let (profiles_time, profiles_kern) = measure(|| {
+        let combined = Profile::combined(black_box(&parts), Side::Right).expect("combined profile");
+        determine_kern_segments(
+            &combined.segments,
+            black_box(&right_profile.segments),
+            TARGET,
+            SCALE,
+        )
+    });
+
+    let (max_time, max_kern) = measure(|| {
+        let mut best = f32::MIN;
+        for part in black_box(&parts) {
+            best = best.max(determine_kern_segments(
+                &part.segments,
+                black_box(&right_profile.segments),
+                TARGET,
+                SCALE,
+            ));
+        }
+        best
+    });
+
+    let left_refs: Vec<&[crate::collision::Segment]> =
+        parts.iter().map(|part| part.segments.as_slice()).collect();
+    let (multi_time, multi_kern) = measure(|| {
+        determine_kern_segments_multi(
+            black_box(&left_refs),
+            black_box(&right_profile.segments),
+            TARGET,
+            SCALE,
+        )
+    });
+
+    println!();
+    println!("Table-profile kerning benchmark (3-glyph left context)");
+    println!(
+        "  paths:    {:8.2} us/iter   kern {:8.2}",
+        us_per_iter(paths_time),
+        paths_kern
+    );
+    println!(
+        "  combined: {:8.2} us/iter   kern {:8.2}",
+        us_per_iter(profiles_time),
+        profiles_kern
+    );
+    println!(
+        "  max:      {:8.2} us/iter   kern {:8.2}",
+        us_per_iter(max_time),
+        max_kern
+    );
+    println!(
+        "  multi:    {:8.2} us/iter   kern {:8.2}",
+        us_per_iter(multi_time),
+        multi_kern
+    );
+    println!(
+        "  speedup:  combined {:.2}x, max {:.2}x, multi {:.2}x   diff {:+.2} / {:+.2} / {:+.2}",
+        paths_time.as_secs_f64() / profiles_time.as_secs_f64(),
+        paths_time.as_secs_f64() / max_time.as_secs_f64(),
+        paths_time.as_secs_f64() / multi_time.as_secs_f64(),
+        profiles_kern - paths_kern,
+        max_kern - paths_kern,
+        multi_kern - paths_kern
+    );
+    println!();
+
+    assert!(
+        (profiles_kern - paths_kern).abs() < 5.0,
+        "PRFL context kern diverged from paths: {profiles_kern} vs {paths_kern}"
+    );
+    assert!(
+        (max_kern - paths_kern).abs() < 5.0,
+        "PRFL max kern diverged from paths: {max_kern} vs {paths_kern}"
+    );
+    assert!(
+        profiles_time < paths_time,
+        "PRFL profiles were not faster than paths: {:?} vs {:?}",
+        profiles_time,
+        paths_time
+    );
+    assert!(
+        max_time < profiles_time,
+        "PRFL max was not faster than combined: {:?} vs {:?}",
+        max_time,
+        profiles_time
+    );
+    assert!(
+        (multi_kern - paths_kern).abs() < 5.0,
+        "PRFL multi kern diverged from paths: {multi_kern} vs {paths_kern}"
+    );
+    assert!(
+        multi_time < profiles_time,
+        "PRFL multi was not faster than combined: {:?} vs {:?}",
+        multi_time,
+        profiles_time
     );
 }

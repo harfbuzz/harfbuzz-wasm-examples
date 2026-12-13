@@ -1,0 +1,145 @@
+{
+glyphname = "wawStraight-ar.fina";
+layers = (
+{
+anchors = (
+{
+name = Bar;
+pos = (120,29);
+},
+{
+name = Ring;
+pos = (120,29);
+},
+{
+name = bottom;
+pos = (218,-288);
+},
+{
+name = entry;
+pos = (140,191);
+},
+{
+name = top;
+pos = (269,755);
+},
+{
+name = top.alt;
+pos = (229,805);
+}
+);
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+shapes = (
+{
+ref = "wawStraight-ar.isol";
+}
+);
+width = 140;
+},
+{
+anchors = (
+{
+name = Bar;
+pos = (124,49);
+},
+{
+name = Ring;
+pos = (124,49);
+},
+{
+name = bottom;
+pos = (129,-200);
+},
+{
+name = entry;
+pos = (124,192);
+},
+{
+name = top;
+pos = (177,631);
+},
+{
+name = top.alt;
+pos = (103,693);
+}
+);
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+shapes = (
+{
+ref = "wawStraight-ar.isol";
+}
+);
+width = 124;
+},
+{
+anchors = (
+{
+name = Bar;
+pos = (124,49);
+},
+{
+name = Ring;
+pos = (124,49);
+},
+{
+name = bottom;
+pos = (129,-200);
+},
+{
+name = entry;
+pos = (124,192);
+},
+{
+name = top;
+pos = (177,631);
+},
+{
+name = top.alt;
+pos = (103,693);
+}
+);
+layerId = m003;
+shapes = (
+{
+ref = "wawStraight-ar.isol";
+}
+);
+width = 124;
+},
+{
+anchors = (
+{
+name = Bar;
+pos = (120,29);
+},
+{
+name = Ring;
+pos = (120,29);
+},
+{
+name = bottom;
+pos = (218,-288);
+},
+{
+name = entry;
+pos = (140,191);
+},
+{
+name = top;
+pos = (269,755);
+},
+{
+name = top.alt;
+pos = (229,805);
+}
+);
+layerId = m004;
+shapes = (
+{
+ref = "wawStraight-ar.isol";
+}
+);
+width = 140;
+}
+);
+}

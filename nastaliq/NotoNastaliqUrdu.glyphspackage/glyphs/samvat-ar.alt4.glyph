@@ -1,0 +1,115 @@
+{
+category = Letter;
+glyphname = "samvat-ar.alt4";
+layers = (
+{
+anchors = (
+{
+name = subtending_1;
+pos = (399,423);
+},
+{
+name = subtending_2;
+pos = (825,423);
+},
+{
+name = subtending_3;
+pos = (1251,423);
+},
+{
+name = subtending_4;
+pos = (1667,423);
+}
+);
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+shapes = (
+{
+ref = "samvat-ar";
+}
+);
+width = 2792;
+},
+{
+anchors = (
+{
+name = subtending_1;
+pos = (440,366);
+},
+{
+name = subtending_2;
+pos = (848,366);
+},
+{
+name = subtending_3;
+pos = (1254,366);
+},
+{
+name = subtending_4;
+pos = (1661,366);
+}
+);
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+shapes = (
+{
+ref = "samvat-ar";
+}
+);
+width = 2655;
+},
+{
+anchors = (
+{
+name = subtending_1;
+pos = (440,366);
+},
+{
+name = subtending_2;
+pos = (848,366);
+},
+{
+name = subtending_3;
+pos = (1254,366);
+},
+{
+name = subtending_4;
+pos = (1661,366);
+}
+);
+layerId = m003;
+shapes = (
+{
+ref = "samvat-ar";
+}
+);
+width = 2655;
+},
+{
+anchors = (
+{
+name = subtending_1;
+pos = (399,423);
+},
+{
+name = subtending_2;
+pos = (825,423);
+},
+{
+name = subtending_3;
+pos = (1251,423);
+},
+{
+name = subtending_4;
+pos = (1667,423);
+}
+);
+layerId = m004;
+shapes = (
+{
+ref = "samvat-ar";
+}
+);
+width = 2792;
+}
+);
+subCategory = Ligature;
+}

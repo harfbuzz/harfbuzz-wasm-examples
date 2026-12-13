@@ -1,15 +1,14 @@
 #![deny(clippy::unwrap_used)]
 mod attachment;
 mod bariye;
+#[cfg(test)]
+mod bench;
 mod collision;
 mod dist;
 mod glyph;
 mod kerning;
 #[cfg(test)]
-mod bench;
-#[cfg(test)]
 mod pens;
-#[cfg(test)]
 mod profile;
 mod spacing;
 
@@ -26,12 +25,16 @@ use glyph::{GulzarBuffer, GulzarGlyph};
 // Kurbo is a library for doing mathematics on bezier curves.
 use kurbo::{Affine, BezPath, Shape};
 use read_fonts::{FontData, FontRead, tables::fvar::Fvar, types::GlyphId};
-use std::collections::HashMap;
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use wasm_bindgen::prelude::*;
 
 const DEBUGGING: bool = false;
 const DEBUG_SVG: bool = false;
+
+thread_local! {
+    static PROFILES: RefCell<Option<Rc<ProfileTable>>> = const { RefCell::new(None) };
+}
 
 #[macro_export]
 macro_rules! debug {
@@ -55,6 +58,7 @@ use crate::{
     bariye::{mark_bari_ye, shift_bariye_dots},
     collision::{Collider, DotPosition, avoid_dots},
     kerning::kern,
+    profile::ProfileTable,
     spacing::equalize_word_spacing,
 };
 
@@ -84,7 +88,7 @@ impl From<&str> for Category {
 // The anchors of each glyph, read from the font's (non-standard) "ANKR"
 // table: glyph ID -> anchor name -> position in font units.
 // Anchors are interpolated based on the weight axis (400-700 range).
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 struct AnchorTable {
     // Store by glyph ID for fast O(1) lookup during shaping
     glyphs: HashMap<GlyphId, HashMap<String, (i32, i32)>>,
@@ -236,7 +240,7 @@ impl AnchorTable {
 // We create this slightly bigger copy of the glyphs so that
 // when we do collision tests between glyphs, they have a bit
 // of breathing space around them.
-fn get_scaled_outline(font: &Font, glyph: u32) -> Vec<BezPath> {
+fn get_scaled_outline(font: &Font, glyph: u32, outline_scale: f64) -> Vec<BezPath> {
     let mut paths = font.get_outline(glyph);
     // Find a bounding box which encompasses all the paths by
     // taking the union of all of their bounding boxes.
@@ -249,7 +253,7 @@ fn get_scaled_outline(font: &Font, glyph: u32) -> Vec<BezPath> {
         // left: move the centre to the origin, scale, and move it back.)
         let centre = big_bounds.center().to_vec2();
         let affine =
-            Affine::translate(centre) * Affine::scale(OUTLINE_SCALE) * Affine::translate(-centre);
+            Affine::translate(centre) * Affine::scale(outline_scale) * Affine::translate(-centre);
         for path in paths.iter_mut() {
             path.apply_affine(affine);
         }
@@ -278,12 +282,16 @@ pub fn shape(
     let mut user_coords: HashMap<Tag, UserCoord> = HashMap::new();
 
     // Grab the fvar table
+    let mut default_weight = 400.0;
     let fvar_data = face.reference_table("fvar");
     if let Ok(axes) = Fvar::read(FontData::new(fvar_data.as_slice())).and_then(|fvar| fvar.axes()) {
         let axes_length = axes.len();
         // Pad coords to axis length with zeros
         coords.extend(std::iter::repeat_n(0.0, axes_length - coords.len()));
         for (axis, coord) in axes.iter().zip(coords.iter()) {
+            if axis.axis_tag() == Tag::new(b"wght") {
+                default_weight = axis.default_value().to_f64();
+            }
             let converter = CoordConverter::unmapped(
                 UserCoord::new(axis.min_value().to_f64()),
                 UserCoord::new(axis.default_value().to_f64()),
@@ -296,6 +304,29 @@ pub fn shape(
         debug!("Bad fvar table");
     }
     debug!(&format!("User coordinates: {:?}", user_coords));
+
+    // Load the default-instance edge profiles once per WASM instance. The
+    // instance is per face and survives between shape calls, so this is the
+    // same lifetime as the anchor cache. The table is only valid at the
+    // default weight, so it is used only when the current wght is the
+    // default; anything else falls back to the live outlines.
+    let profiles = PROFILES.with(|cell| {
+        let mut cache = cell.borrow_mut();
+        if let Some(table) = cache.as_ref() {
+            return Some(Rc::clone(table));
+        }
+        let data = face.reference_table("PRFL");
+        if data.is_empty() {
+            return None;
+        }
+        let table = Rc::new(ProfileTable::parse_binary(data.as_slice()));
+        *cache = Some(Rc::clone(&table));
+        Some(table)
+    });
+    let use_profiles = profiles.is_some()
+        && user_coords
+            .get(&Tag::new(b"wght"))
+            .is_none_or(|weight| (weight.to_f64() - default_weight).abs() < 0.5);
 
     // Find out how big things are.
     let (x_scale, _y_scale) = font.get_scale();
@@ -310,7 +341,7 @@ pub fn shape(
         .unwrap_or(400.0);
     debug!(&format!("Weight coordinate: {:}", weight));
 
-    // Now we load the anchor data from the font. Tags are case sensitive:
+    // Now we load the anchor data from the font - once. Tags are case sensitive:
     // this table really is tagged "ANKR". It can be missing (or empty) in a
     // font which hasn't been given anchors, in which case nothing joins.
     let anchor_data = face.reference_table("ANKR");
@@ -322,7 +353,13 @@ pub fn shape(
 
     // Get the Buffer from Harfbuzz and fill in the information
     // we need.
-    let mut buffer = GulzarBuffer::new(buf_ref, &font, &anchors, scale_factor);
+    let mut buffer = GulzarBuffer::new(
+        buf_ref,
+        &font,
+        &anchors,
+        scale_factor,
+        user_coords[&Tag::new(b"OUTS")].to_f64() / 100.0,
+    );
 
     mark_bari_ye(&mut buffer, &font);
     // Positioning steps: cursive attachment goes first, then the marks are
@@ -335,24 +372,46 @@ pub fn shape(
     debug!("\nPerforming mark attachment:\n\n");
     dump_svg!(buffer, &[]);
     debug!("Performing kerning:");
+    let profile_table = if use_profiles {
+        profiles.as_deref()
+    } else {
+        None
+    };
     kern(
         &mut buffer,
         scale_factor,
         user_coords[&Tag::new(b"KERN")].to_f64(),
+        profile_table,
     );
     // From here on we look for glyphs that collide. One collider does the
     // tests for the whole buffer, and keeps what it works out until a glyph
     // moves.
-    let mut collider = Collider::new(buffer.glyphs(), scale_factor);
+    let mut collider = Collider::new(
+        buffer.glyphs(),
+        scale_factor,
+        user_coords[&Tag::new(b"DOTD")].to_f64(),
+    );
     shift_bariye_dots(&mut buffer, &font, &mut collider);
-    avoid_dots(&mut buffer, &mut collider, scale_factor, DotPosition::Below);
-    avoid_dots(&mut buffer, &mut collider, scale_factor, DotPosition::Above);
+    avoid_dots(
+        &mut buffer,
+        &mut collider,
+        scale_factor,
+        DotPosition::Below,
+        user_coords[&Tag::new(b"DOTD")].to_f64() as f32,
+    );
+    avoid_dots(
+        &mut buffer,
+        &mut collider,
+        scale_factor,
+        DotPosition::Above,
+        user_coords[&Tag::new(b"DOTD")].to_f64() as f32,
+    );
 
     // Last of all, even out the gaps between words. This only moves the spaces
     // and what follows them, so it has to come after everything that looks at
     // where a glyph's ink is.
     debug!("\nEqualizing word spacing:\n\n");
-    equalize_word_spacing(&mut buffer);
+    equalize_word_spacing(&mut buffer, user_coords[&Tag::new(b"SPAC")].to_f64());
 
     // And we are done. Hand the buffer back to harfbuzz.
 

@@ -1,0 +1,66 @@
+{
+glyphname = endash;
+layers = (
+{
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+shapes = (
+{
+closed = 1;
+nodes = (
+(559,261,l),
+(559,313,l),
+(-14,313,l),
+(-14,261,l)
+);
+}
+);
+width = 545;
+},
+{
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+shapes = (
+{
+closed = 1;
+nodes = (
+(517,265,l),
+(517,309,l),
+(-3,309,l),
+(-3,265,l)
+);
+}
+);
+width = 513;
+},
+{
+layerId = m003;
+shapes = (
+{
+closed = 1;
+nodes = (
+(517,265,l),
+(517,309,l),
+(-3,309,l),
+(-3,265,l)
+);
+}
+);
+width = 513;
+},
+{
+layerId = m004;
+shapes = (
+{
+closed = 1;
+nodes = (
+(559,261,l),
+(559,313,l),
+(-14,313,l),
+(-14,261,l)
+);
+}
+);
+width = 545;
+}
+);
+unicode = 8211;
+}

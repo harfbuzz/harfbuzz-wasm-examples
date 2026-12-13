@@ -1,0 +1,124 @@
+{
+category = Mark;
+glyphname = "openfathatan-ar";
+layers = (
+{
+anchors = (
+{
+name = Anchor31;
+pos = (0,1192);
+},
+{
+name = _Anchor31;
+pos = (0,926);
+},
+{
+name = _top;
+pos = (0,958);
+}
+);
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+shapes = (
+{
+alignment = -1;
+pos = (80,139);
+ref = "fatha-ar";
+},
+{
+alignment = -1;
+ref = "fatha-ar";
+}
+);
+width = 0;
+},
+{
+anchors = (
+{
+name = Anchor31;
+pos = (0,1193);
+},
+{
+name = _Anchor31;
+pos = (0,959);
+},
+{
+name = _top;
+pos = (0,959);
+}
+);
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+shapes = (
+{
+alignment = -1;
+pos = (71,138);
+ref = "fatha-ar";
+},
+{
+alignment = -1;
+ref = "fatha-ar";
+}
+);
+width = 0;
+},
+{
+anchors = (
+{
+name = Anchor31;
+pos = (0,1192);
+},
+{
+name = _Anchor31;
+pos = (0,926);
+},
+{
+name = _top;
+pos = (0,958);
+}
+);
+layerId = m003;
+shapes = (
+{
+alignment = -1;
+pos = (80,139);
+ref = "fatha-ar";
+},
+{
+alignment = -1;
+ref = "fatha-ar";
+}
+);
+width = 0;
+},
+{
+anchors = (
+{
+name = Anchor31;
+pos = (0,1193);
+},
+{
+name = _Anchor31;
+pos = (0,959);
+},
+{
+name = _top;
+pos = (0,959);
+}
+);
+layerId = m004;
+shapes = (
+{
+alignment = -1;
+pos = (71,138);
+ref = "fatha-ar";
+},
+{
+alignment = -1;
+ref = "fatha-ar";
+}
+);
+width = 0;
+}
+);
+subCategory = Nonspacing;
+unicode = 2288;
+}

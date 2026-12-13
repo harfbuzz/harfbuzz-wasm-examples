@@ -6,10 +6,6 @@ use skrifa::outline::OutlinePen;
 pub struct BezGlyph(pub Vec<BezPath>);
 
 impl BezGlyph {
-    /// Create a new BezGlyph if we know the paths already
-    pub fn new_from_paths(b: Vec<BezPath>) -> Self {
-        BezGlyph(b)
-    }
     /// Add a new, empty path to the glyph
     fn next(&mut self) -> &mut BezPath {
         self.0.push(BezPath::new());
@@ -23,11 +19,6 @@ impl BezGlyph {
         }
         #[allow(clippy::unwrap_used)] // We know it's not empty
         self.0.last_mut().unwrap()
-    }
-
-    /// Iterate over the paths in the glyph
-    pub fn iter(&self) -> impl Iterator<Item = &BezPath> {
-        self.0.iter()
     }
 }
 

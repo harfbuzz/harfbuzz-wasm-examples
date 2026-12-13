@@ -1,0 +1,398 @@
+{
+export = 0;
+glyphname = "behDotless-ar.medi.jeemF";
+layers = (
+{
+anchors = (
+{
+name = "*bottom.alt";
+pos = (659,-1060);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * hah-ar.fina @AllCenterMarks";
+};
+},
+{
+name = "*bottom.alt2";
+pos = (659,-1060);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks hah-ar.fina @AllCenterMarks";
+};
+},
+{
+name = "*bottom.alt3";
+pos = (659,-1060);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @JEEMm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt4";
+pos = (659,-1060);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @JEEMm @AllBelowMarks";
+};
+},
+{
+name = Bar;
+pos = (289,94);
+},
+{
+name = Ring;
+pos = (289,94);
+},
+{
+name = bottom;
+pos = (425,-332);
+},
+{
+name = entry;
+pos = (463,74);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (237,536);
+},
+{
+name = top.alt;
+pos = (217,583);
+}
+);
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+shapes = (
+{
+closed = 1;
+nodes = (
+(37,-35,o),
+(49,-28,o),
+(53,-13,cs),
+(57,2,o),
+(70,21,o),
+(94,45,cs),
+(141,92,o),
+(229,133,o),
+(298,133,cs),
+(391,133,o),
+(390,74,o),
+(463,74,cs),
+(504,74,o),
+(537,113,o),
+(537,184,cs),
+(537,246,o),
+(516,264,o),
+(497,264,cs),
+(462,264,o),
+(441,294,o),
+(390,294,cs),
+(259,294,o),
+(144,207,o),
+(60,92,cs),
+(17,33,o),
+(-5,-3,o),
+(-5,-16,cs),
+(-5,-28,o),
+(10,-35,o),
+(16,-35,cs)
+);
+}
+);
+width = 463;
+},
+{
+anchors = (
+{
+name = "*bottom.alt";
+pos = (666,-932);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * hah-ar.fina @AllCenterMarks";
+};
+},
+{
+name = "*bottom.alt2";
+pos = (666,-932);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks hah-ar.fina @AllCenterMarks";
+};
+},
+{
+name = "*bottom.alt3";
+pos = (666,-932);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @JEEMm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt4";
+pos = (666,-932);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @JEEMm @AllBelowMarks";
+};
+},
+{
+name = Bar;
+pos = (308,109);
+},
+{
+name = Ring;
+pos = (308,109);
+},
+{
+name = bottom;
+pos = (375,-333);
+},
+{
+name = entry;
+pos = (413,110);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (217,495);
+},
+{
+name = top.alt;
+pos = (217,583);
+}
+);
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+shapes = (
+{
+closed = 1;
+nodes = (
+(26,-37,o),
+(36,-30,o),
+(44,-16,cs),
+(55,4,o),
+(68,22,o),
+(83,39,cs),
+(144,108,o),
+(233,146,o),
+(323,146,cs),
+(364,146,o),
+(359,111,o),
+(412,111,cs),
+(445,111,o),
+(476,138,o),
+(476,178,cs),
+(476,199,o),
+(464,217,o),
+(446,217,cs),
+(410,217,o),
+(407,252,o),
+(356,252,cs),
+(310,252,o),
+(260,237,o),
+(208,208,cs),
+(85,138,o),
+(-5,6,o),
+(-6,-20,c),
+(-6,-31,o),
+(2,-37,o),
+(17,-37,cs)
+);
+}
+);
+width = 413;
+},
+{
+anchors = (
+{
+name = "*bottom.alt";
+pos = (666,-932);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * hah-ar.fina @AllCenterMarks";
+};
+},
+{
+name = "*bottom.alt2";
+pos = (666,-932);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks hah-ar.fina @AllCenterMarks";
+};
+},
+{
+name = "*bottom.alt3";
+pos = (666,-932);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @JEEMm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt4";
+pos = (666,-932);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @JEEMm @AllBelowMarks";
+};
+},
+{
+name = Bar;
+pos = (308,109);
+},
+{
+name = Ring;
+pos = (308,109);
+},
+{
+name = bottom;
+pos = (375,-333);
+},
+{
+name = entry;
+pos = (413,110);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (217,495);
+},
+{
+name = top.alt;
+pos = (217,583);
+}
+);
+layerId = m003;
+shapes = (
+{
+closed = 1;
+nodes = (
+(26,-37,o),
+(36,-30,o),
+(44,-16,cs),
+(55,4,o),
+(68,22,o),
+(83,39,cs),
+(144,108,o),
+(233,146,o),
+(323,146,cs),
+(364,146,o),
+(359,111,o),
+(412,111,cs),
+(445,111,o),
+(476,138,o),
+(476,178,cs),
+(476,199,o),
+(464,217,o),
+(446,217,cs),
+(410,217,o),
+(407,252,o),
+(356,252,cs),
+(310,252,o),
+(260,237,o),
+(208,208,cs),
+(85,138,o),
+(-5,6,o),
+(-6,-20,c),
+(-6,-31,o),
+(2,-37,o),
+(17,-37,cs)
+);
+}
+);
+width = 413;
+},
+{
+anchors = (
+{
+name = "*bottom.alt";
+pos = (659,-1060);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * hah-ar.fina @AllCenterMarks";
+};
+},
+{
+name = "*bottom.alt2";
+pos = (659,-1060);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks hah-ar.fina @AllCenterMarks";
+};
+},
+{
+name = "*bottom.alt3";
+pos = (659,-1060);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @JEEMm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt4";
+pos = (659,-1060);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @JEEMm @AllBelowMarks";
+};
+},
+{
+name = Bar;
+pos = (289,94);
+},
+{
+name = Ring;
+pos = (289,94);
+},
+{
+name = bottom;
+pos = (425,-332);
+},
+{
+name = entry;
+pos = (463,74);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (237,536);
+},
+{
+name = top.alt;
+pos = (217,583);
+}
+);
+layerId = m004;
+shapes = (
+{
+closed = 1;
+nodes = (
+(37,-35,o),
+(49,-28,o),
+(53,-13,cs),
+(57,2,o),
+(70,21,o),
+(94,45,cs),
+(141,92,o),
+(229,133,o),
+(298,133,cs),
+(391,133,o),
+(390,74,o),
+(463,74,cs),
+(504,74,o),
+(537,113,o),
+(537,184,cs),
+(537,246,o),
+(516,264,o),
+(497,264,cs),
+(462,264,o),
+(441,294,o),
+(390,294,cs),
+(259,294,o),
+(144,207,o),
+(60,92,cs),
+(17,33,o),
+(-5,-3,o),
+(-5,-16,cs),
+(-5,-28,o),
+(10,-35,o),
+(16,-35,cs)
+);
+}
+);
+width = 463;
+}
+);
+}

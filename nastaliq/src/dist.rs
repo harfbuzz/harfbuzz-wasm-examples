@@ -73,6 +73,48 @@ pub(crate) fn determine_kern_segments(
     kern as f32
 }
 
+// The same iteration, but against a group of left profiles at once. The left
+// unit is the union of several glyphs, so its distance to the right glyph is
+// the minimum of the distances to each component. Doing that inside the
+// iteration keeps one right-hand buffer and one loop instead of one of each
+// per component. Kept for the benchmark: running the components separately
+// and taking the largest kern is faster.
+#[cfg(test)]
+pub(crate) fn determine_kern_segments_multi(
+    lefts: &[&[Segment]],
+    right: &[Segment],
+    target_distance: f32,
+    scale_factor: f32,
+) -> f32 {
+    let mut right = right.to_vec();
+    let minimum_possible = -1000.0 * scale_factor;
+    let target = target_distance as f64;
+    let mut kern = 0.0;
+    let mut min_distance = -9999.0;
+
+    let mut iterations = 0;
+    while iterations < 10 && (target - min_distance).abs() > 10.0 {
+        let Some(md) = lefts
+            .iter()
+            .filter_map(|left| least_distance_segments(left, &right))
+            .reduce(f64::min)
+        else {
+            return minimum_possible;
+        };
+        min_distance = md;
+        let this_kern = target - min_distance;
+        kern += this_kern;
+        if kern < minimum_possible as f64 {
+            return minimum_possible;
+        }
+        for segment in right.iter_mut() {
+            *segment = segment.moved(this_kern, 0.0);
+        }
+        iterations += 1;
+    }
+    kern as f32
+}
+
 // How far apart two outlines come at their closest point, in design units.
 //
 // Every pair of segments is considered, but a pair is only measured properly

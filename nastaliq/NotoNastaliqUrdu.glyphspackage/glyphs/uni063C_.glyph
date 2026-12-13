@@ -1,0 +1,22 @@
+{
+glyphname = uni063C;
+layers = (
+{
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+width = 1226;
+},
+{
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+width = 1159;
+},
+{
+layerId = m003;
+width = 1159;
+},
+{
+layerId = m004;
+width = 1226;
+}
+);
+unicode = 1596;
+}

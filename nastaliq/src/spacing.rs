@@ -75,7 +75,7 @@ fn word_edges(buffer: &GulzarBuffer, from: usize, to: usize) -> Option<(f64, f64
 // tight and some loose. Here each space is given an advance which puts exactly
 // its own width between the image of the word on its left and the image of the
 // word on its right.
-pub fn equalize_word_spacing(buffer: &mut GulzarBuffer) {
+pub fn equalize_word_spacing(buffer: &mut GulzarBuffer, width: f64) {
     // The words: the runs of glyphs between spaces.
     let mut words: Vec<(usize, usize)> = Vec::new();
     let mut word_start: Option<usize> = None;
@@ -101,11 +101,9 @@ pub fn equalize_word_spacing(buffer: &mut GulzarBuffer) {
         if right_from != left_to + 1 {
             continue;
         }
-        let Some(space) = buffer.get(left_to) else {
+        let Some(_space) = buffer.get(left_to) else {
             continue;
         };
-        // The space's own width is the gap the words should have.
-        let width = space.x_advance as f64;
         let Some((_, left_edge)) = word_edges(buffer, left_from, left_to) else {
             continue;
         };

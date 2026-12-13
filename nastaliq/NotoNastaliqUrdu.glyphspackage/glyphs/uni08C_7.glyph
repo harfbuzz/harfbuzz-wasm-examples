@@ -1,0 +1,24 @@
+{
+category = Letter;
+glyphname = uni08C7;
+layers = (
+{
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+width = 890;
+},
+{
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+width = 851;
+},
+{
+layerId = m003;
+width = 851;
+},
+{
+layerId = m004;
+width = 890;
+}
+);
+script = arabic;
+unicode = 2247;
+}

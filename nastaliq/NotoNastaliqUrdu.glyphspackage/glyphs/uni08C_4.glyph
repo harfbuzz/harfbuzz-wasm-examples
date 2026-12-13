@@ -1,0 +1,56 @@
+{
+category = Letter;
+glyphname = uni08C4;
+layers = (
+{
+background = {
+shapes = (
+{
+pos = (670,-91);
+ref = "threedotsupabove-ar";
+}
+);
+};
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+width = 864;
+},
+{
+background = {
+shapes = (
+{
+pos = (656,-91);
+ref = "threedotsupabove-ar";
+}
+);
+};
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+width = 855;
+},
+{
+background = {
+shapes = (
+{
+pos = (656,-91);
+ref = "threedotsupabove-ar";
+}
+);
+};
+layerId = m003;
+width = 855;
+},
+{
+background = {
+shapes = (
+{
+pos = (670,-91);
+ref = "threedotsupabove-ar";
+}
+);
+};
+layerId = m004;
+width = 864;
+}
+);
+script = arabic;
+unicode = 2244;
+}

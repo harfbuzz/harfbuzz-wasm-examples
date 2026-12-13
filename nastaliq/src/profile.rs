@@ -3,6 +3,7 @@
 use kurbo::BezPath;
 
 use crate::{
+    OUTLINE_SCALE,
     collision::{Outline, Segment},
     dist::TOLERANCE,
 };
@@ -136,6 +137,117 @@ impl Profile {
         }
         Self::envelope(&segments, side)
     }
+
+    // Build a profile from stored points, applying the same breathing-space
+    // scale that get_scaled_outline applies to the paths.
+    fn from_points(points: &[(f64, f64)], centre_x: f64, centre_y: f64) -> Self {
+        let mut segments = Vec::with_capacity(points.len().saturating_sub(1));
+        for pair in points.windows(2) {
+            let (x0, y0) = pair[0];
+            let (x1, y1) = pair[1];
+            segments.push(Segment {
+                x0: centre_x + (x0 - centre_x) * OUTLINE_SCALE,
+                y0: centre_y + (y0 - centre_y) * OUTLINE_SCALE,
+                x1: centre_x + (x1 - centre_x) * OUTLINE_SCALE,
+                y1: centre_y + (y1 - centre_y) * OUTLINE_SCALE,
+            });
+        }
+        Profile { segments }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct GlyphProfiles {
+    pub left: Profile,
+    pub right: Profile,
+}
+
+// The PRFL table: default-instance left/right edge profiles, already scaled by
+// OUTLINE_SCALE and in glyph-local coordinates.
+//
+// Glyph IDs are dense and small, so a vector indexed by glyph ID avoids a
+// hash per lookup. That matters in the WASM guest, where every pair does
+// several lookups.
+#[derive(Debug, Clone, Default)]
+pub struct ProfileTable {
+    glyphs: Vec<Option<GlyphProfiles>>,
+}
+
+impl ProfileTable {
+    pub fn get(&self, glyph_id: u32) -> Option<&GlyphProfiles> {
+        self.glyphs.get(glyph_id as usize)?.as_ref()
+    }
+
+    pub fn parse_binary(data: &[u8]) -> Self {
+        let mut table = ProfileTable::default();
+        if data.len() < 6 || !data.starts_with(b"PRD1") {
+            return table;
+        }
+        let count = u16::from_le_bytes([data[4], data[5]]);
+        let mut offset = 6;
+        for _ in 0..count {
+            let Some(glyph_id) = read_u16(data, &mut offset) else {
+                break;
+            };
+            let Some(left_count) = read_u16(data, &mut offset) else {
+                break;
+            };
+            let Some(right_count) = read_u16(data, &mut offset) else {
+                break;
+            };
+            let Some(centre_x) = read_i16(data, &mut offset) else {
+                break;
+            };
+            let Some(centre_y) = read_i16(data, &mut offset) else {
+                break;
+            };
+            let Some(left) = read_profile(data, &mut offset, left_count, centre_x, centre_y) else {
+                break;
+            };
+            let Some(right) = read_profile(data, &mut offset, right_count, centre_x, centre_y)
+            else {
+                break;
+            };
+            let index = glyph_id as usize;
+            if table.glyphs.len() <= index {
+                table.glyphs.resize_with(index + 1, || None);
+            }
+            table.glyphs[index] = Some(GlyphProfiles { left, right });
+        }
+        table
+    }
+}
+
+fn read_u16(data: &[u8], offset: &mut usize) -> Option<u16> {
+    let start = *offset;
+    let end = start.checked_add(2)?;
+    let bytes = data.get(start..end)?;
+    *offset = end;
+    Some(u16::from_le_bytes([bytes[0], bytes[1]]))
+}
+
+fn read_i16(data: &[u8], offset: &mut usize) -> Option<i16> {
+    read_u16(data, offset).map(|value| value as i16)
+}
+
+fn read_profile(
+    data: &[u8],
+    offset: &mut usize,
+    count: u16,
+    centre_x: i16,
+    centre_y: i16,
+) -> Option<Profile> {
+    let mut points = Vec::with_capacity(count as usize);
+    for _ in 0..count {
+        let x = read_i16(data, offset)?;
+        let y = read_i16(data, offset)?;
+        points.push((x as f64, y as f64));
+    }
+    Some(Profile::from_points(
+        &points,
+        centre_x as f64,
+        centre_y as f64,
+    ))
 }
 
 fn min_max(a: f64, b: f64) -> (f64, f64) {
@@ -221,15 +333,15 @@ fn best_x_at(segments: &[Segment], y: f64, side: Side) -> Option<f64> {
 }
 
 fn push_point(points: &mut Vec<(f64, f64)>, y: f64, x: f64, side: Side) {
-    if let Some(last) = points.last_mut() {
-        if (last.0 - y).abs() < EPSILON {
-            match side {
-                Side::Right if x > last.1 => last.1 = x,
-                Side::Left if x < last.1 => last.1 = x,
-                _ => {}
-            }
-            return;
+    if let Some(last) = points.last_mut()
+        && (last.0 - y).abs() < EPSILON
+    {
+        match side {
+            Side::Right if x > last.1 => last.1 = x,
+            Side::Left if x < last.1 => last.1 = x,
+            _ => {}
         }
+        return;
     }
     points.push((y, x));
 }

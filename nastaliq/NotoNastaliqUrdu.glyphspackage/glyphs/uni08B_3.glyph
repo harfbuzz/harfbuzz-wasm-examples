@@ -1,0 +1,114 @@
+{
+glyphname = uni08B3;
+layers = (
+{
+anchors = (
+{
+name = _enclosing;
+pos = (436,208);
+}
+);
+background = {
+anchors = (
+{
+name = _enclosing;
+pos = (436,208);
+}
+);
+shapes = (
+{
+ref = "ain-ar.isol";
+},
+{
+pos = (464,-12);
+ref = "threedotsdowncenter-ar";
+}
+);
+};
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+width = 917;
+},
+{
+anchors = (
+{
+name = _enclosing;
+pos = (436,208);
+}
+);
+background = {
+anchors = (
+{
+name = _enclosing;
+pos = (436,208);
+}
+);
+shapes = (
+{
+ref = "ain-ar.isol";
+},
+{
+pos = (436,-21);
+ref = "threedotsdowncenter-ar";
+}
+);
+};
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+width = 872;
+},
+{
+anchors = (
+{
+name = _enclosing;
+pos = (436,208);
+}
+);
+background = {
+anchors = (
+{
+name = _enclosing;
+pos = (436,208);
+}
+);
+shapes = (
+{
+ref = "ain-ar.isol";
+},
+{
+pos = (436,-21);
+ref = "threedotsdowncenter-ar";
+}
+);
+};
+layerId = m003;
+width = 872;
+},
+{
+anchors = (
+{
+name = _enclosing;
+pos = (436,208);
+}
+);
+background = {
+anchors = (
+{
+name = _enclosing;
+pos = (436,208);
+}
+);
+shapes = (
+{
+ref = "ain-ar.isol";
+},
+{
+pos = (464,-12);
+ref = "threedotsdowncenter-ar";
+}
+);
+};
+layerId = m004;
+width = 917;
+}
+);
+unicode = 2227;
+}

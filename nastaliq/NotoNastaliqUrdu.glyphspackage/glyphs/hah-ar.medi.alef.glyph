@@ -1,0 +1,421 @@
+{
+glyphname = "hah-ar.medi.alef";
+layers = (
+{
+anchors = (
+{
+name = "*bottom.bari";
+pos = (253,-426);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.behbehbari";
+pos = (359,-79);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  behDotless-ar.medi.cainwide @BelowMarksForYB behDotless-ar.medi.bari";
+};
+},
+{
+name = "*bottom.jeembari";
+pos = (209,-791);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  [@KAFm @LAMm] @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.medi.bari";
+pos = (253,-638);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @AllMedis @to.BARIYEHf.alt";
+};
+},
+{
+name = "*top.afterain";
+pos = (104,829);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; ain-ar.init.jeem *";
+};
+},
+{
+name = "*top.afteraindot";
+pos = (104,830);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; ain-ar.init.jeem @AllAboveMarks *";
+};
+},
+{
+name = bottom;
+pos = (304,-151);
+},
+{
+name = entry;
+pos = (117,510);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (160,819);
+}
+);
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+shapes = (
+{
+closed = 1;
+nodes = (
+(154,0,o),
+(274,118,o),
+(367,241,cs),
+(414,304,o),
+(463,378,o),
+(512,462,c),
+(511,482,l),
+(396,490,ls),
+(357,493,o),
+(243,502,o),
+(167,512,c),
+(167,516,ls),
+(167,527,o),
+(153,531,o),
+(145,531,cs),
+(131,531,o),
+(97,506,o),
+(61,373,c),
+(67,359,l),
+(95,339,o),
+(355,335,o),
+(378,335,c),
+(326,283,o),
+(227,228,o),
+(49,228,cs),
+(24,228,o),
+(2,218,o),
+(-17,198,cs),
+(-36,178,o),
+(-45,146,o),
+(-45,101,cs),
+(-45,29,o),
+(-26,0,o),
+(0,0,cs)
+);
+}
+);
+width = 117;
+},
+{
+anchors = (
+{
+name = "*bottom.bari";
+pos = (253,-436);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.behbehbari";
+pos = (359,-79);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  behDotless-ar.medi.cainwide @BelowMarksForYB behDotless-ar.medi.bari";
+};
+},
+{
+name = "*bottom.jeembari";
+pos = (209,-721);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  [@KAFm @LAMm] @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.medi.bari";
+pos = (253,-628);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @AllMedis @to.BARIYEHf.alt";
+};
+},
+{
+name = "*top.afterain";
+pos = (124,819);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; ain-ar.init.jeem *";
+};
+},
+{
+name = "*top.afteraindot";
+pos = (118,817);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; ain-ar.init.jeem @AllAboveMarks *";
+};
+},
+{
+name = bottom;
+pos = (236,-176);
+},
+{
+name = entry;
+pos = (99,412);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (177,718);
+}
+);
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+shapes = (
+{
+closed = 1;
+nodes = (
+(149,0,o),
+(245,89,o),
+(329,194,cs),
+(369,244,o),
+(403,296,o),
+(436,347,c),
+(434,360,l),
+(393,365,ls),
+(326,373,o),
+(208,394,o),
+(149,414,c),
+(149,418,ls),
+(149,428,o),
+(136,433,o),
+(127,433,cs),
+(99,433,o),
+(71,357,o),
+(65,337,c),
+(73,327,l),
+(118,302,o),
+(274,276,o),
+(337,274,c),
+(269,185,o),
+(144,158,o),
+(50,158,cs),
+(33,158,o),
+(14,153,o),
+(-2,142,cs),
+(-25,127,o),
+(-42,101,o),
+(-42,57,cs),
+(-42,21,o),
+(-28,0,o),
+(0,0,cs)
+);
+}
+);
+width = 99;
+},
+{
+anchors = (
+{
+name = "*bottom.bari";
+pos = (253,-436);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.behbehbari";
+pos = (359,-79);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  behDotless-ar.medi.cainwide @BelowMarksForYB behDotless-ar.medi.bari";
+};
+},
+{
+name = "*bottom.jeembari";
+pos = (209,-721);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  [@KAFm @LAMm] @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.medi.bari";
+pos = (253,-628);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @AllMedis @to.BARIYEHf.alt";
+};
+},
+{
+name = "*top.afterain";
+pos = (124,819);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; ain-ar.init.jeem *";
+};
+},
+{
+name = "*top.afteraindot";
+pos = (118,817);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; ain-ar.init.jeem @AllAboveMarks *";
+};
+},
+{
+name = bottom;
+pos = (236,-176);
+},
+{
+name = entry;
+pos = (99,412);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (177,718);
+}
+);
+layerId = m003;
+shapes = (
+{
+closed = 1;
+nodes = (
+(149,0,o),
+(245,89,o),
+(329,194,cs),
+(369,244,o),
+(403,296,o),
+(436,347,c),
+(434,360,l),
+(393,365,ls),
+(326,373,o),
+(208,394,o),
+(149,414,c),
+(149,418,ls),
+(149,428,o),
+(136,433,o),
+(127,433,cs),
+(99,433,o),
+(71,357,o),
+(65,337,c),
+(73,327,l),
+(118,302,o),
+(274,276,o),
+(337,274,c),
+(269,185,o),
+(144,158,o),
+(50,158,cs),
+(33,158,o),
+(14,153,o),
+(-2,142,cs),
+(-25,127,o),
+(-42,101,o),
+(-42,57,cs),
+(-42,21,o),
+(-28,0,o),
+(0,0,cs)
+);
+}
+);
+width = 99;
+},
+{
+anchors = (
+{
+name = "*bottom.bari";
+pos = (253,-426);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.behbehbari";
+pos = (359,-79);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  behDotless-ar.medi.cainwide @BelowMarksForYB behDotless-ar.medi.bari";
+};
+},
+{
+name = "*bottom.jeembari";
+pos = (209,-791);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  [@KAFm @LAMm] @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.medi.bari";
+pos = (253,-638);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @AllMedis @to.BARIYEHf.alt";
+};
+},
+{
+name = "*top.afterain";
+pos = (104,829);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; ain-ar.init.jeem *";
+};
+},
+{
+name = "*top.afteraindot";
+pos = (104,830);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; ain-ar.init.jeem @AllAboveMarks *";
+};
+},
+{
+name = bottom;
+pos = (304,-151);
+},
+{
+name = entry;
+pos = (117,510);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (160,819);
+}
+);
+layerId = m004;
+shapes = (
+{
+closed = 1;
+nodes = (
+(154,0,o),
+(274,118,o),
+(367,241,cs),
+(414,304,o),
+(463,378,o),
+(512,462,c),
+(511,482,l),
+(396,490,ls),
+(357,493,o),
+(243,502,o),
+(167,512,c),
+(167,516,ls),
+(167,527,o),
+(153,531,o),
+(145,531,cs),
+(131,531,o),
+(97,506,o),
+(61,373,c),
+(67,359,l),
+(95,339,o),
+(355,335,o),
+(378,335,c),
+(326,283,o),
+(227,228,o),
+(49,228,cs),
+(24,228,o),
+(2,218,o),
+(-17,198,cs),
+(-36,178,o),
+(-45,146,o),
+(-45,101,cs),
+(-45,29,o),
+(-26,0,o),
+(0,0,cs)
+);
+}
+);
+width = 117;
+}
+);
+}

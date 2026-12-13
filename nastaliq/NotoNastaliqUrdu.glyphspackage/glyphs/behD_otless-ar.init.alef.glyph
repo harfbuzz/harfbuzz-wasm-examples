@@ -1,0 +1,1053 @@
+{
+glyphname = "behDotless-ar.init.alef";
+layers = (
+{
+anchors = (
+{
+name = "*bottom.650.behdots";
+pos = (130,-962);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r650] @BEHm @BelowMarksForYB";
+};
+},
+{
+name = "*bottom.REHWAWDAL.r250";
+pos = (172,-471);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r250]";
+};
+},
+{
+name = "*bottom.alt";
+pos = (192,-183);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * [ behDotless-ar.medi.cain ] @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt10";
+pos = (192,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @BEHm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt11";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * dal-ar.fina @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt12";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks dal-ar.fina @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt2";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks [ behDotless-ar.medi.cain ] @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt3";
+pos = (197,-122);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * [lam-ar.medi.feh lam-ar.medi.yeh kaf-ar.medi.yeh ]";
+};
+},
+{
+name = "*bottom.alt4";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks [lam-ar.medi.feh lam-ar.medi.yeh kaf-ar.medi.yeh ]";
+};
+},
+{
+name = "*bottom.alt5";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * alef-ar.fina.narrow";
+};
+},
+{
+name = "*bottom.alt6";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks alef-ar.fina.narrow";
+};
+},
+{
+name = "*bottom.alt7";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @KAFLAMALEFm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt8";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @KAFLAMALEFm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt9";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @BEHm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.bari";
+pos = (147,-576);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.bari.550";
+pos = (316,-687);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * r550";
+};
+},
+{
+name = "*bottom.bari.650";
+pos = (131,-729);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r650]";
+};
+},
+{
+name = "*bottom.bari.700";
+pos = (108,-826);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r700]";
+};
+},
+{
+name = "*bottom.bari.r550.2";
+pos = (313,-683);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * @BelowMarksForYB r550";
+};
+},
+{
+name = "*bottom.bari2";
+pos = (189,-49);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @BEHm @BelowMarksForYB @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.behcain";
+pos = (224,-62);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  behDotless-ar.medi.cain @BelowMarksForYB @BEHm @BelowMarksForYB @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.longre.onedot";
+pos = (84,-158);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [ dotbelow-ar @HeightCounters]; @LongRe * r0";
+};
+},
+{
+name = "*bottom.longre.r0";
+pos = (134,-610);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @LongRe * r0";
+};
+},
+{
+name = "*bottom.longre.r100";
+pos = (1,-208);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @LongRe * r100";
+};
+},
+{
+name = "*bottom.r400.bari";
+pos = (102,-564);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters hasbari];  hasbari * r400";
+};
+},
+{
+name = "*bottom.r700.behdots";
+pos = (267,-1033);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r700] @BEHm @BelowMarksForYB";
+};
+},
+{
+name = "*bottom.rehwawdal";
+pos = (200,-336);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r0 r50 r100 r150 r200]";
+};
+},
+{
+name = "*bottom.rehwawdal.300";
+pos = (83,-253);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r300 r350]";
+};
+},
+{
+name = "*top.alt";
+pos = (202,545);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * [ behDotless-ar.medi.cain behDotless-ar.medi.cainN  behDotless-ar.medi.meem @BEHm @KAFm kaf-ar.fina] @AllMarks";
+};
+},
+{
+name = "*top.alt2";
+pos = (206,545);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * @AllAboveMarks [ behDotless-ar.medi.cain behDotless-ar.medi.cainN  behDotless-ar.medi.meem @BEHm @KAFm kaf-ar.fina] @AllMarks";
+};
+},
+{
+name = "*top.markmarkkaf";
+pos = (198,492);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * @AllAboveMarks [@KAFm kaf-ar.fina]";
+};
+},
+{
+name = Bar;
+pos = (97,-11);
+},
+{
+name = Ring;
+pos = (97,-11);
+},
+{
+name = bottom;
+pos = (53,-277);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (196,574);
+}
+);
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+shapes = (
+{
+closed = 1;
+nodes = (
+(109,0,o),
+(182,148,o),
+(203,313,c),
+(175,319,l),
+(149,258,o),
+(103,228,o),
+(49,228,cs),
+(-14,228,o),
+(-45,176,o),
+(-45,101,cs),
+(-45,27,o),
+(-26,0,o),
+(0,0,cs)
+);
+}
+);
+width = 248;
+},
+{
+anchors = (
+{
+name = "*bottom.650.behdots";
+pos = (146,-942);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r650] @BEHm @BelowMarksForYB";
+};
+},
+{
+name = "*bottom.REHWAWDAL.r250";
+pos = (172,-471);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r250]";
+};
+},
+{
+name = "*bottom.alt";
+pos = (178,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * [ behDotless-ar.medi.cain ] @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt10";
+pos = (118,-183);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @BEHm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt11";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * dal-ar.fina @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt12";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks dal-ar.fina @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt2";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks [ behDotless-ar.medi.cain ] @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt3";
+pos = (181,-127);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * [lam-ar.medi.feh lam-ar.medi.yeh kaf-ar.medi.yeh ]";
+};
+},
+{
+name = "*bottom.alt4";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks [lam-ar.medi.feh lam-ar.medi.yeh kaf-ar.medi.yeh ]";
+};
+},
+{
+name = "*bottom.alt5";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * alef-ar.fina.narrow";
+};
+},
+{
+name = "*bottom.alt6";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks alef-ar.fina.narrow";
+};
+},
+{
+name = "*bottom.alt7";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @KAFLAMALEFm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt8";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @KAFLAMALEFm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt9";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @BEHm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.bari";
+pos = (147,-576);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.bari.550";
+pos = (292,-655);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * r550";
+};
+},
+{
+name = "*bottom.bari.650";
+pos = (131,-749);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r650]";
+};
+},
+{
+name = "*bottom.bari.700";
+pos = (108,-826);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r700]";
+};
+},
+{
+name = "*bottom.bari.r550.2";
+pos = (297,-667);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * @BelowMarksForYB r550";
+};
+},
+{
+name = "*bottom.bari2";
+pos = (182,-90);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @BEHm @BelowMarksForYB @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.behcain";
+pos = (214,-72);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  behDotless-ar.medi.cain @BelowMarksForYB @BEHm @BelowMarksForYB @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.longre.onedot";
+pos = (94,-141);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [ dotbelow-ar @HeightCounters]; @LongRe * r0";
+};
+},
+{
+name = "*bottom.longre.r0";
+pos = (134,-600);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @LongRe * r0";
+};
+},
+{
+name = "*bottom.longre.r100";
+pos = (1,-198);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @LongRe * r100";
+};
+},
+{
+name = "*bottom.r400.bari";
+pos = (102,-534);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters hasbari];  hasbari * r400";
+};
+},
+{
+name = "*bottom.r700.behdots";
+pos = (267,-1033);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r700] @BEHm @BelowMarksForYB";
+};
+},
+{
+name = "*bottom.rehwawdal";
+pos = (200,-336);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r0 r50 r100 r150 r200]";
+};
+},
+{
+name = "*bottom.rehwawdal.300";
+pos = (57,-213);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r300 r350]";
+};
+},
+{
+name = "*top.alt";
+pos = (178,442);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * [ behDotless-ar.medi.cain behDotless-ar.medi.cainN  behDotless-ar.medi.meem @BEHm @KAFm kaf-ar.fina] @AllMarks";
+};
+},
+{
+name = "*top.alt2";
+pos = (184,441);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * @AllAboveMarks [ behDotless-ar.medi.cain behDotless-ar.medi.cainN  behDotless-ar.medi.meem @BEHm @KAFm kaf-ar.fina] @AllMarks";
+};
+},
+{
+name = "*top.markmarkkaf";
+pos = (175,404);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * @AllAboveMarks [@KAFm kaf-ar.fina]";
+};
+},
+{
+name = Bar;
+pos = (96,-11);
+},
+{
+name = Ring;
+pos = (96,-11);
+},
+{
+name = bottom;
+pos = (73,-264);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (147,514);
+}
+);
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+shapes = (
+{
+closed = 1;
+nodes = (
+(83,0,o),
+(147,83,o),
+(181,245,c),
+(160,250,l),
+(125,179,o),
+(88,158,o),
+(49,158,cs),
+(10,158,o),
+(-43,131,o),
+(-43,57,cs),
+(-43,19,o),
+(-28,0,o),
+(0,0,cs)
+);
+}
+);
+width = 236;
+},
+{
+anchors = (
+{
+name = "*bottom.650.behdots";
+pos = (146,-942);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r650] @BEHm @BelowMarksForYB";
+};
+},
+{
+name = "*bottom.REHWAWDAL.r250";
+pos = (172,-471);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r250]";
+};
+},
+{
+name = "*bottom.alt";
+pos = (178,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * [ behDotless-ar.medi.cain ] @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt10";
+pos = (118,-183);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @BEHm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt11";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * dal-ar.fina @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt12";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks dal-ar.fina @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt2";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks [ behDotless-ar.medi.cain ] @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt3";
+pos = (181,-127);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * [lam-ar.medi.feh lam-ar.medi.yeh kaf-ar.medi.yeh ]";
+};
+},
+{
+name = "*bottom.alt4";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks [lam-ar.medi.feh lam-ar.medi.yeh kaf-ar.medi.yeh ]";
+};
+},
+{
+name = "*bottom.alt5";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * alef-ar.fina.narrow";
+};
+},
+{
+name = "*bottom.alt6";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks alef-ar.fina.narrow";
+};
+},
+{
+name = "*bottom.alt7";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @KAFLAMALEFm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt8";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @KAFLAMALEFm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt9";
+pos = (118,-176);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @BEHm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.bari";
+pos = (147,-576);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.bari.550";
+pos = (292,-655);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * r550";
+};
+},
+{
+name = "*bottom.bari.650";
+pos = (131,-749);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r650]";
+};
+},
+{
+name = "*bottom.bari.700";
+pos = (108,-826);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r700]";
+};
+},
+{
+name = "*bottom.bari.r550.2";
+pos = (297,-667);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * @BelowMarksForYB r550";
+};
+},
+{
+name = "*bottom.bari2";
+pos = (182,-90);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @BEHm @BelowMarksForYB @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.behcain";
+pos = (214,-72);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  behDotless-ar.medi.cain @BelowMarksForYB @BEHm @BelowMarksForYB @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.longre.onedot";
+pos = (94,-141);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [ dotbelow-ar @HeightCounters]; @LongRe * r0";
+};
+},
+{
+name = "*bottom.longre.r0";
+pos = (134,-600);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @LongRe * r0";
+};
+},
+{
+name = "*bottom.longre.r100";
+pos = (1,-198);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @LongRe * r100";
+};
+},
+{
+name = "*bottom.r400.bari";
+pos = (102,-534);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters hasbari];  hasbari * r400";
+};
+},
+{
+name = "*bottom.r700.behdots";
+pos = (267,-1033);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r700] @BEHm @BelowMarksForYB";
+};
+},
+{
+name = "*bottom.rehwawdal";
+pos = (200,-336);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r0 r50 r100 r150 r200]";
+};
+},
+{
+name = "*bottom.rehwawdal.300";
+pos = (57,-213);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r300 r350]";
+};
+},
+{
+name = "*top.alt";
+pos = (178,442);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * [ behDotless-ar.medi.cain behDotless-ar.medi.cainN  behDotless-ar.medi.meem @BEHm @KAFm kaf-ar.fina] @AllMarks";
+};
+},
+{
+name = "*top.alt2";
+pos = (184,441);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * @AllAboveMarks [ behDotless-ar.medi.cain behDotless-ar.medi.cainN  behDotless-ar.medi.meem @BEHm @KAFm kaf-ar.fina] @AllMarks";
+};
+},
+{
+name = "*top.markmarkkaf";
+pos = (175,404);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * @AllAboveMarks [@KAFm kaf-ar.fina]";
+};
+},
+{
+name = Bar;
+pos = (96,-11);
+},
+{
+name = Ring;
+pos = (96,-11);
+},
+{
+name = bottom;
+pos = (73,-264);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (147,514);
+}
+);
+layerId = m003;
+shapes = (
+{
+closed = 1;
+nodes = (
+(83,0,o),
+(147,83,o),
+(181,245,c),
+(160,250,l),
+(125,179,o),
+(88,158,o),
+(49,158,cs),
+(10,158,o),
+(-43,131,o),
+(-43,57,cs),
+(-43,19,o),
+(-28,0,o),
+(0,0,cs)
+);
+}
+);
+width = 236;
+},
+{
+anchors = (
+{
+name = "*bottom.650.behdots";
+pos = (130,-962);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r650] @BEHm @BelowMarksForYB";
+};
+},
+{
+name = "*bottom.REHWAWDAL.r250";
+pos = (172,-471);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r250]";
+};
+},
+{
+name = "*bottom.alt";
+pos = (192,-183);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * [ behDotless-ar.medi.cain ] @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt10";
+pos = (192,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @BEHm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt11";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * dal-ar.fina @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt12";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks dal-ar.fina @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt2";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks [ behDotless-ar.medi.cain ] @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt3";
+pos = (197,-122);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * [lam-ar.medi.feh lam-ar.medi.yeh kaf-ar.medi.yeh ]";
+};
+},
+{
+name = "*bottom.alt4";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks [lam-ar.medi.feh lam-ar.medi.yeh kaf-ar.medi.yeh ]";
+};
+},
+{
+name = "*bottom.alt5";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * alef-ar.fina.narrow";
+};
+},
+{
+name = "*bottom.alt6";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks alef-ar.fina.narrow";
+};
+},
+{
+name = "*bottom.alt7";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @KAFLAMALEFm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt8";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @AllBelowMarks @KAFLAMALEFm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.alt9";
+pos = (152,-173);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllBelowMarks; * @BEHm @AllBelowMarks";
+};
+},
+{
+name = "*bottom.bari";
+pos = (147,-576);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.bari.550";
+pos = (316,-687);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * r550";
+};
+},
+{
+name = "*bottom.bari.650";
+pos = (131,-729);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r650]";
+};
+},
+{
+name = "*bottom.bari.700";
+pos = (108,-826);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r700]";
+};
+},
+{
+name = "*bottom.bari.r550.2";
+pos = (313,-683);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * @BelowMarksForYB r550";
+};
+},
+{
+name = "*bottom.bari2";
+pos = (189,-49);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  @BEHm @BelowMarksForYB @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.behcain";
+pos = (224,-62);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @BelowMarksForYB; *  behDotless-ar.medi.cain @BelowMarksForYB @BEHm @BelowMarksForYB @to.BARIYEHf.alt";
+};
+},
+{
+name = "*bottom.longre.onedot";
+pos = (84,-158);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [ dotbelow-ar @HeightCounters]; @LongRe * r0";
+};
+},
+{
+name = "*bottom.longre.r0";
+pos = (134,-610);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @LongRe * r0";
+};
+},
+{
+name = "*bottom.longre.r100";
+pos = (1,-208);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @LongRe * r100";
+};
+},
+{
+name = "*bottom.r400.bari";
+pos = (102,-564);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters hasbari];  hasbari * r400";
+};
+},
+{
+name = "*bottom.r700.behdots";
+pos = (267,-1033);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [hasbari @BelowMarksForYB @HeightCounters]; hasbari * [r700] @BEHm @BelowMarksForYB";
+};
+},
+{
+name = "*bottom.rehwawdal";
+pos = (200,-336);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r0 r50 r100 r150 r200]";
+};
+},
+{
+name = "*bottom.rehwawdal.300";
+pos = (83,-253);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet [@BelowMarksForYB @HeightCounters]; @REH.WAW.DAL * [r300 r350]";
+};
+},
+{
+name = "*top.alt";
+pos = (202,545);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * [ behDotless-ar.medi.cain behDotless-ar.medi.cainN  behDotless-ar.medi.meem @BEHm @KAFm kaf-ar.fina] @AllMarks";
+};
+},
+{
+name = "*top.alt2";
+pos = (206,545);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * @AllAboveMarks [ behDotless-ar.medi.cain behDotless-ar.medi.cainN  behDotless-ar.medi.meem @BEHm @KAFm kaf-ar.fina] @AllMarks";
+};
+},
+{
+name = "*top.markmarkkaf";
+pos = (198,492);
+userData = {
+GPOS_Context = "lookupflag UseMarkFilteringSet @AllAboveMarks; * @AllAboveMarks [@KAFm kaf-ar.fina]";
+};
+},
+{
+name = Bar;
+pos = (97,-11);
+},
+{
+name = Ring;
+pos = (97,-11);
+},
+{
+name = bottom;
+pos = (53,-277);
+},
+{
+name = exit;
+},
+{
+name = top;
+pos = (196,574);
+}
+);
+layerId = m004;
+shapes = (
+{
+closed = 1;
+nodes = (
+(109,0,o),
+(182,148,o),
+(203,313,c),
+(175,319,l),
+(149,258,o),
+(103,228,o),
+(49,228,cs),
+(-14,228,o),
+(-45,176,o),
+(-45,101,cs),
+(-45,27,o),
+(-26,0,o),
+(0,0,cs)
+);
+}
+);
+width = 248;
+}
+);
+}

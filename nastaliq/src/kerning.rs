@@ -1,9 +1,15 @@
 use crate::{
-    dist::determine_kern,
+    dist::{determine_kern, determine_kern_segments},
     glyph::{GulzarBuffer, Job},
+    profile::{Profile, ProfileTable},
 };
 
-pub fn kern(buffer: &mut GulzarBuffer, scale_factor: f32, kern_distance: f64) {
+pub fn kern(
+    buffer: &mut GulzarBuffer,
+    scale_factor: f32,
+    kern_distance: f64,
+    profiles: Option<&ProfileTable>,
+) {
     let buffer_len = buffer.len();
     let mut joblist = buffer.create_joblist();
     for (ix, this_item) in buffer.iter().enumerate() {
@@ -37,6 +43,19 @@ pub fn kern(buffer: &mut GulzarBuffer, scale_factor: f32, kern_distance: f64) {
 
         // Now we have a left glyph and a right glyph.
         if let Some(to_kern_with) = to_kern_with {
+            if let Some(profiles) = profiles
+                && let Some(kern_required) = profile_kern(
+                    buffer,
+                    ix,
+                    to_kern_with,
+                    profiles,
+                    kern_distance as f32 * scale_factor,
+                    scale_factor,
+                )
+            {
+                joblist[ix].push(Job::AdjustAdvance(kern_required as i32));
+                continue;
+            }
             let mut left_paths = this_item.positioned_paths();
             let Some(other_paths) = &buffer.get(to_kern_with).map(|g| g.positioned_paths()) else {
                 continue;
@@ -90,4 +109,92 @@ pub fn kern(buffer: &mut GulzarBuffer, scale_factor: f32, kern_distance: f64) {
         }
     }
     buffer.process_joblist(joblist);
+}
+
+// The profile-based kern: the right-facing edge of the current glyph plus its
+// left context, against the left-facing edge of the right glyph. Returns None
+// if any required profile is missing, so the caller can fall back to the
+// outline implementation.
+fn profile_kern(
+    buffer: &GulzarBuffer,
+    left_index: usize,
+    right_index: usize,
+    profiles: &ProfileTable,
+    target_distance: f32,
+    scale_factor: f32,
+) -> Option<f32> {
+    let left = buffer.get(left_index)?;
+    let right = buffer.get(right_index)?;
+    let left_profiles = profiles.get(left.codepoint)?;
+    let right_profiles = profiles.get(right.codepoint)?;
+    if left_profiles.right.segments.is_empty() || right_profiles.left.segments.is_empty() {
+        return None;
+    }
+
+    let right_profile = right_profiles.left.translated(
+        (right.x_total_advance + right.x_offset) as f64,
+        right.y_offset as f64,
+    );
+
+    // The left unit is the union of the current glyph and up to two context
+    // glyphs. Its distance to the right glyph is the minimum of the distances
+    // to each component, so the kern needed is the maximum of the
+    // per-component kerns: the nearest component dominates. This is
+    // equivalent to kerning against the combined envelope, but avoids
+    // building the envelope on every pair.
+    let mut kern = component_kern(
+        &left_profiles.right,
+        (left.x_total_advance + left.x_offset) as f64,
+        left.y_offset as f64,
+        &right_profile,
+        target_distance,
+        scale_factor,
+    )?;
+
+    let mut counter = 0;
+    let mut ix3 = left_index;
+    while counter < 2 && ix3 > 0 {
+        ix3 -= 1;
+        let next = buffer.get(ix3)?;
+        if next.is_space() {
+            break;
+        }
+        if next.is_dot_below() || next.is_dot_above() {
+            continue;
+        }
+        let next_profiles = profiles.get(next.codepoint)?;
+        if let Some(this) = component_kern(
+            &next_profiles.right,
+            (next.x_total_advance + next.x_offset) as f64,
+            next.y_offset as f64,
+            &right_profile,
+            target_distance,
+            scale_factor,
+        ) {
+            kern = kern.max(this);
+        }
+        counter += 1;
+    }
+
+    Some(kern)
+}
+
+fn component_kern(
+    profile: &Profile,
+    dx: f64,
+    dy: f64,
+    right_profile: &Profile,
+    target_distance: f32,
+    scale_factor: f32,
+) -> Option<f32> {
+    if profile.segments.is_empty() {
+        return None;
+    }
+    let translated = profile.translated(dx, dy);
+    Some(determine_kern_segments(
+        &translated.segments,
+        &right_profile.segments,
+        target_distance,
+        scale_factor,
+    ))
 }

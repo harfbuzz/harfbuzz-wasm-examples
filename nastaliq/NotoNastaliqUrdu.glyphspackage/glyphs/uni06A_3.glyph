@@ -1,0 +1,75 @@
+{
+glyphname = uni06A3;
+layers = (
+{
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+shapes = (
+{
+ref = "fehDotless-ar.isol";
+},
+{
+pos = (1049,-71);
+ref = "dotabove-ar";
+},
+{
+pos = (599,-57);
+ref = "dotbelow-ar";
+}
+);
+width = 1217;
+},
+{
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+shapes = (
+{
+ref = "fehDotless-ar.isol";
+},
+{
+pos = (1062,69);
+ref = "dotabove-ar";
+},
+{
+pos = (631,-148);
+ref = "dotbelow-ar";
+}
+);
+width = 1239;
+},
+{
+layerId = m003;
+shapes = (
+{
+ref = "fehDotless-ar.isol";
+},
+{
+pos = (1049,-71);
+ref = "dotabove-ar";
+},
+{
+pos = (599,-57);
+ref = "dotbelow-ar";
+}
+);
+width = 1217;
+},
+{
+layerId = m004;
+shapes = (
+{
+ref = "fehDotless-ar.isol";
+},
+{
+pos = (1062,69);
+ref = "dotabove-ar";
+},
+{
+pos = (631,-148);
+ref = "dotbelow-ar";
+}
+);
+width = 1239;
+}
+);
+metricWidth = "=fehDotless-ar.isol";
+unicode = 1699;
+}

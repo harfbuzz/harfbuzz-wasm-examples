@@ -1,0 +1,75 @@
+{
+category = Mark;
+glyphname = "threedotsupcenter-ar";
+layers = (
+{
+anchors = (
+{
+name = _enclosing;
+pos = (0,217);
+}
+);
+layerId = "0A5D7F3A-D11E-4113-AD15-39410F1DC5C2";
+shapes = (
+{
+alignment = -1;
+pos = (0,313);
+ref = "threedotsupbelow-ar";
+}
+);
+width = 0;
+},
+{
+anchors = (
+{
+name = _enclosing;
+pos = (0,217);
+}
+);
+layerId = "67C28EBA-5AA6-4F74-BBA1-5BB358529C60";
+shapes = (
+{
+alignment = -1;
+pos = (0,314);
+ref = "threedotsupbelow-ar";
+}
+);
+width = 0;
+},
+{
+anchors = (
+{
+name = _enclosing;
+pos = (0,217);
+}
+);
+layerId = m003;
+shapes = (
+{
+alignment = -1;
+pos = (0,313);
+ref = "threedotsupbelow-ar";
+}
+);
+width = 0;
+},
+{
+anchors = (
+{
+name = _enclosing;
+pos = (0,217);
+}
+);
+layerId = m004;
+shapes = (
+{
+alignment = -1;
+pos = (0,314);
+ref = "threedotsupbelow-ar";
+}
+);
+width = 0;
+}
+);
+subCategory = Nonspacing;
+}

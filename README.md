@@ -2,6 +2,8 @@
 
 This repository contains sources and binaries of example fonts using the Harfbuzz WASM Shaper.
 
+**Live demo:** run `harfrust-demo-js/build.sh` then `python3 build_demo.py` (needs `pip install markdown`) to generate the interactive site in `demo/` from `democonfig.toml`; serve that directory (e.g. `python3 -m http.server -d demo`) or deploy it to GitHub Pages.
+
 ## Preliminaries
 
 * There is a version of FontGoggles compiled to use the Harfbuzz WASM shaper *for M1 macs* in the [fontgoggles-wasm-m1](fontgoggles-wasm-m1/) directory.

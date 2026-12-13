@@ -6,9 +6,10 @@
 
 // First, we're going to need our rasterizing library.
 use ab_glyph_rasterizer::Rasterizer;
+use font_types::F2Dot14;
 // harfbuzz_wasm provides access to structures related to Harfbuzz
 // shaping.
-use harfbuzz_wasm::{kurbo, Buffer, CGlyphExtents, Font, Glyph, GlyphBuffer};
+use harfbuzz_wasm::{debug, kurbo, Buffer, CGlyphExtents, Face, Font, Glyph, GlyphBuffer};
 // And kurbo is a library which helps manipulate curve structures.
 use harfbuzz_wasm::kurbo::{
     Affine, BezPath,
@@ -112,8 +113,8 @@ pub fn shape(
     // There's a table inside the font called "Font", so read
     // that, and turn it into a Harfbuzz font structure.
     let inner_font_blob = face.reference_table("Font");
-    let inner_face = inner_font_blob.into_face(0);
-    let inner_font = inner_face.create_font();
+    let inner_face = Face::create(&inner_font_blob, 0).unwrap();
+    let inner_font = Font::create(&inner_face).unwrap();
 
     // Find the size of the pixel. This will already have been
     // affected by variation on the opsz axis.
@@ -121,10 +122,15 @@ pub fn shape(
 
     // Take all the other variation axis settings and apply
     // them to the inner font.
-    let coords = font.get_var_coords();
+    let coords = font.get_coords();
+    let coords_i32 = coords
+        .iter()
+        .map(|x| F2Dot14::from_f32(*x).to_bits() as i32)
+        .collect::<Vec<i32>>();
     if coords.len() > 1 {
-        inner_font.set_var_coords(&coords[2..]);
+        inner_font.set_coords(&coords_i32[2..]);
     }
+    debug(&format!("New coordinates: {:?}", coords_i32));
 
     // Run ordinary OpenType shaping on the inner font, using
     // the current buffer, and get the result.
